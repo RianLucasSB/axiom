@@ -1,0 +1,31 @@
+- id: technical-vocabulary
+  title: Vocabulário técnico em inglês
+  prerequisites: []
+  difficulty: foundational
+  estimated_hours: 4
+  learning_objectives:
+    - Usar vocabulário técnico de engenharia de software e IA corretamente em contexto falado e escrito
+
+- id: speaking-listening-practice
+  title: Prática de speaking e listening
+  prerequisites: []
+  difficulty: intermediate
+  estimated_hours: 8
+  learning_objectives:
+    - Sustentar uma conversa técnica de 10+ minutos em inglês sem preparo prévio
+
+- id: behavioral-communication-english
+  title: Comunicação e entrevistas comportamentais em inglês
+  prerequisites: [speaking-listening-practice]
+  difficulty: intermediate
+  estimated_hours: 6
+  learning_objectives:
+    - Responder perguntas comportamentais em inglês de forma estruturada e natural
+
+- id: architecture-presentations-english
+  title: Apresentações de arquitetura em inglês
+  prerequisites: [speaking-listening-practice]
+  difficulty: advanced
+  estimated_hours: 6
+  learning_objectives:
+    - Apresentar uma decisão de arquitetura própria em inglês para uma audiência técnica

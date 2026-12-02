@@ -1,0 +1,79 @@
+# Axiom
+
+Axiom é um **Personal Learning System**: um sistema pessoal de aprendizado que transforma objetivos profissionais de longo prazo em um currículo executável, acompanha a aquisição real de competências (não apenas consumo de conteúdo) e, progressivamente, adapta o plano com base em evidências de aprendizagem.
+
+Usuário inicial: o próprio criador, preparando-se para oportunidades como **Forward Deployed Engineer (FDE) / AI Engineer**, com **Software Engineer internacional** como caminho alternativo.
+
+> Para a terminologia do domínio (Skill, Mastery, Evidence, Topic, etc.), veja [`CONTEXT.md`](./CONTEXT.md). Para decisões arquiteturais, veja [`docs/adr/`](./docs/adr/).
+
+## Por que existe
+
+Decidir todos os dias "o que estudar, como estudar e como saber se aprendi" consome energia mental. Axiom existe para tirar essa decisão do caminho crítico: o usuário define onde quer chegar, o sistema organiza currículo, sessões, revisões e evidências de domínio.
+
+Construir o próprio Axiom também é parte do processo de aprendizado — conceitos de IA, backend, frontend, arquitetura e cloud estudados no currículo são aplicados no produto.
+
+Documentos de origem completos: [`docs/prd.md`](./docs/prd.md) e [`docs/project-context.md`](./docs/project-context.md).
+
+## Princípios
+
+- **Competência acima de consumo** — assistir a uma aula não é dominar o assunto.
+- **Aprendizagem ativa** — recuperação ativa, prática, explicação com palavras próprias.
+- **Adaptação com evidências** — recomendações usam resultados reais, não suposição.
+- **Rotina realista** — planejamento parte da disponibilidade real, nunca de tempo ilimitado.
+- **Entrega incremental** — sistema útil sem IA primeiro; inteligência depois.
+- **Human-in-the-loop** — o usuário sempre pode sobrescrever recomendações.
+- **Portabilidade** — notas, currículo e histórico devem ser exportáveis.
+
+## Estrutura do repositório
+
+```
+CONTEXT.md              glossário de domínio (linguagem ubíqua)
+docs/
+  prd.md                PRD completo (requisitos, escopo, roadmap)
+  project-context.md     contexto e visão do produto
+  adr/                   decisões de arquitetura
+curriculum/              grade de estudos: trilhas, tópicos e recursos
+  01-ai-foundations/
+  02-llm-fundamentals/
+  03-ai-application-engineering/
+  04-agentic-ai/
+  05-production-ai-system-design/
+  06-career-readiness/
+  english/
+```
+
+O código do produto (backend Java/Spring Boot, frontend Next.js) ainda não existe — este repositório está na fase de **Discovery & Design** (ver roadmap no PRD, seção 20): modelo de domínio, currículo inicial e decisões técnicas antes da implementação do V1 (Learning Management).
+
+## A grade de estudos (`curriculum/`)
+
+Cada trilha é uma pasta com um `README.md` descrevendo seu escopo e um ou mais arquivos de tópicos em YAML (`topics.yaml`), seguindo o formato:
+
+```yaml
+- id: neural-networks-basics
+  title: Fundamentos de Redes Neurais
+  prerequisites: []
+  learning_objectives:
+    - Explicar com palavras próprias como forward e backward propagation funcionam
+  resources:
+    - type: course
+      title: "..."
+      url: "..."
+      priority: primary   # primary | complementary | practice
+      status: not_started # not_started | in_progress | done
+```
+
+Antes de cadastrar um recurso, validar: disponibilidade, atualidade, pré-requisitos, idioma e custo (ver `docs/project-context.md`, seção 15). A trilha `01-ai-foundations/` já contém uma primeira versão pesquisada e curada como modelo — as demais trilhas têm apenas o esqueleto de tópicos, a preencher com a mesma pesquisa.
+
+Este currículo é a base de dados inicial do módulo **Curriculum** do produto (ver modelo de domínio no PRD, seção 15) — quando o V1 existir, estes arquivos poderão ser importados diretamente.
+
+## Status
+
+- [x] PRD e Project Context revisados
+- [x] Modelo de domínio inicial (`CONTEXT.md`)
+- [x] ADR-0001: monólito modular
+- [x] Esqueleto da grade de estudos (6 trilhas técnicas + Inglês)
+- [x] Pesquisa de recursos para a Fase 1 (AI Foundations, semanas 1–4)
+- [ ] Pesquisa de recursos para as demais fases
+- [ ] Diagnóstico de competências para calibrar o currículo de 24 semanas
+- [ ] Wireframes (Dashboard, Roadmap, Topic Detail, Study Session)
+- [ ] Implementação do V1 (Learning Management)

@@ -1,0 +1,47 @@
+- id: nlp-and-tokenization
+  title: NLP e tokenização
+  prerequisites: [neural-networks-foundations]
+  difficulty: intermediate
+  estimated_hours: 4
+  learning_objectives:
+    - Explicar o que é tokenização e por que LLMs não operam diretamente sobre palavras
+  resources: []
+
+- id: embeddings
+  title: Embeddings e representação semântica
+  prerequisites: [nlp-and-tokenization]
+  difficulty: intermediate
+  estimated_hours: 5
+  learning_objectives:
+    - Explicar como embeddings capturam similaridade semântica
+    - Calcular e interpretar similaridade entre embeddings (ex.: cosine similarity)
+  resources: []
+
+- id: transformer-architecture
+  title: Arquitetura Transformer e mecanismo de atenção
+  prerequisites: [embeddings]
+  difficulty: intermediate
+  estimated_hours: 8
+  learning_objectives:
+    - Explicar self-attention com palavras próprias
+    - Descrever o papel de encoder/decoder e por que decoder-only domina os LLMs atuais
+  resources: []
+
+- id: llm-training-inference
+  title: Treinamento e inferência de LLMs
+  prerequisites: [transformer-architecture]
+  difficulty: intermediate
+  estimated_hours: 6
+  learning_objectives:
+    - Diferenciar pre-training, fine-tuning e in-context learning
+    - Explicar fatores que afetam custo e latência de inferência
+  resources: []
+
+- id: semantic-similarity-project
+  title: "Entrega da fase: experimento de similaridade semântica"
+  prerequisites: [embeddings]
+  difficulty: intermediate
+  estimated_hours: 5
+  learning_objectives:
+    - Construir um experimento próprio comparando embeddings de textos reais
+  resources: []

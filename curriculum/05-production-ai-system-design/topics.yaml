@@ -1,0 +1,47 @@
+- id: ai-evaluation-observability
+  title: Evaluation e observabilidade de sistemas de IA
+  prerequisites: [llm-application-evaluation]
+  difficulty: advanced
+  estimated_hours: 6
+  learning_objectives:
+    - Instrumentar uma aplicação de LLM com logging estruturado e métricas de qualidade
+
+- id: ai-security-guardrails
+  title: Segurança, guardrails e prompt injection
+  prerequisites: [ai-evaluation-observability]
+  difficulty: advanced
+  estimated_hours: 5
+  learning_objectives:
+    - Identificar vetores de prompt injection e implementar mitigação básica
+
+- id: ai-cost-reliability
+  title: Custos e confiabilidade de IA em produção
+  prerequisites: [ai-evaluation-observability]
+  difficulty: advanced
+  estimated_hours: 4
+  learning_objectives:
+    - Projetar limites de custo e estratégias de cache/fallback para chamadas de LLM
+
+- id: system-design-fundamentals
+  title: Fundamentos de system design
+  prerequisites: []
+  difficulty: intermediate
+  estimated_hours: 8
+  learning_objectives:
+    - Desenhar um sistema distribuído simples considerando escalabilidade e disponibilidade
+
+- id: aws-docker-cicd
+  title: AWS, Docker e CI/CD
+  prerequisites: []
+  difficulty: intermediate
+  estimated_hours: 8
+  learning_objectives:
+    - Empacotar e implantar uma aplicação em container com pipeline de CI/CD
+
+- id: axiom-production-deploy
+  title: "Entrega da fase: versão funcional do Axiom em produção"
+  prerequisites: [ai-security-guardrails, ai-cost-reliability, system-design-fundamentals, aws-docker-cicd]
+  difficulty: advanced
+  estimated_hours: 15
+  learning_objectives:
+    - Implantar uma versão funcional do Axiom com observabilidade básica

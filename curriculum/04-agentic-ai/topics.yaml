@@ -1,0 +1,48 @@
+- id: agent-architecture-basics
+  title: Arquitetura básica de agentes
+  prerequisites: [structured-outputs-function-calling]
+  difficulty: intermediate
+  estimated_hours: 6
+  learning_objectives:
+    - Explicar o ciclo observação-decisão-ação de um agente
+    - Diferenciar agente de um pipeline determinístico de prompts
+
+- id: tools-and-workflows
+  title: Ferramentas e workflows de agentes
+  prerequisites: [agent-architecture-basics]
+  difficulty: intermediate
+  estimated_hours: 6
+  learning_objectives:
+    - Projetar e implementar uma ferramenta (tool) que um agente pode chamar com segurança
+
+- id: agent-state-and-memory
+  title: Estado e memória de agentes
+  prerequisites: [tools-and-workflows]
+  difficulty: intermediate
+  estimated_hours: 5
+  learning_objectives:
+    - Explicar diferentes formas de memória de agente (curto prazo, longo prazo, recuperação)
+
+- id: mcp-fundamentals
+  title: Model Context Protocol (MCP)
+  prerequisites: [tools-and-workflows]
+  difficulty: intermediate
+  estimated_hours: 4
+  learning_objectives:
+    - Explicar o propósito do MCP e como ele padroniza integração de ferramentas externas
+
+- id: human-in-the-loop-supervision
+  title: Supervisão e human-in-the-loop
+  prerequisites: [agent-state-and-memory]
+  difficulty: intermediate
+  estimated_hours: 3
+  learning_objectives:
+    - Projetar pontos de confirmação humana em um fluxo de agente antes de ações irreversíveis
+
+- id: study-agent-project
+  title: "Entrega da fase: agente que consulta progresso e sugere estudo"
+  prerequisites: [mcp-fundamentals, human-in-the-loop-supervision]
+  difficulty: advanced
+  estimated_hours: 10
+  learning_objectives:
+    - Construir um agente que lê o progresso do usuário no Axiom e sugere a próxima atividade, com confirmação humana

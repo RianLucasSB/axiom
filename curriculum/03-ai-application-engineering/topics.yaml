@@ -1,0 +1,56 @@
+- id: llm-apis-and-prompting
+  title: APIs de LLM e técnicas de prompting
+  prerequisites: [llm-training-inference]
+  difficulty: intermediate
+  estimated_hours: 6
+  learning_objectives:
+    - Construir chamadas a uma API de LLM com parâmetros de controle (temperatura, max tokens, etc.)
+    - Aplicar técnicas básicas de prompting (few-shot, chain-of-thought) e explicar quando usar cada uma
+  resources: []
+
+- id: structured-outputs-function-calling
+  title: Structured outputs e function calling
+  prerequisites: [llm-apis-and-prompting]
+  difficulty: intermediate
+  estimated_hours: 6
+  learning_objectives:
+    - Obter saída estruturada confiável de um LLM (ex.: JSON schema)
+    - Implementar function calling e explicar o ciclo de decisão do modelo
+  resources: []
+
+- id: streaming-responses
+  title: Streaming de respostas
+  prerequisites: [llm-apis-and-prompting]
+  difficulty: intermediate
+  estimated_hours: 3
+  learning_objectives:
+    - Implementar consumo de resposta em streaming e explicar seu impacto na experiência do usuário
+  resources: []
+
+- id: rag-fundamentals
+  title: RAG (Retrieval-Augmented Generation)
+  prerequisites: [embeddings, structured-outputs-function-calling]
+  difficulty: intermediate
+  estimated_hours: 8
+  learning_objectives:
+    - Explicar o pipeline de RAG (indexação, retrieval, geração) com palavras próprias
+    - Implementar um pipeline de RAG simples sobre documentos próprios
+  resources: []
+
+- id: llm-application-evaluation
+  title: Avaliação de aplicações de LLM
+  prerequisites: [rag-fundamentals]
+  difficulty: intermediate
+  estimated_hours: 5
+  learning_objectives:
+    - Definir critérios de avaliação para uma aplicação de LLM (qualidade, custo, latência)
+  resources: []
+
+- id: personal-tutor-project
+  title: "Entrega da fase: tutor baseado em documentos próprios"
+  prerequisites: [rag-fundamentals, llm-application-evaluation]
+  difficulty: advanced
+  estimated_hours: 10
+  learning_objectives:
+    - Construir um tutor que responde com base nas notas e materiais pessoais do usuário
+  resources: []

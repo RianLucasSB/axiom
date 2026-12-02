@@ -1,0 +1,41 @@
+- id: algorithms-data-structures
+  title: Algoritmos e estruturas de dados para entrevistas
+  prerequisites: []
+  difficulty: intermediate
+  estimated_hours: 20
+  learning_objectives:
+    - Resolver problemas de padrões comuns de entrevista (arrays, árvores, grafos, DP) com análise de complexidade
+
+- id: system-design-interviews
+  title: Entrevistas de system design
+  prerequisites: [system-design-fundamentals]
+  difficulty: advanced
+  estimated_hours: 8
+  learning_objectives:
+    - Conduzir uma entrevista simulada de system design do início ao fim
+
+- id: behavioral-interviews
+  title: Entrevistas comportamentais
+  prerequisites: []
+  difficulty: intermediate
+  estimated_hours: 4
+  learning_objectives:
+    - Estruturar respostas comportamentais (ex.: formato STAR) para histórico profissional próprio
+
+- id: fde-customer-engineering
+  title: Fundamentos de FDE / Customer Engineering
+  prerequisites: []
+  difficulty: intermediate
+  estimated_hours: 6
+  learning_objectives:
+    - Explicar o papel de um FDE e como discovery de cliente se traduz em requisitos técnicos
+    - Praticar tradução de um problema de negócio em proposta de solução técnica
+
+- id: portfolio-and-applications
+  title: "Entrega da fase: portfólio e simulações de entrevista"
+  prerequisites: [system-design-interviews, behavioral-interviews, algorithms-data-structures]
+  difficulty: advanced
+  estimated_hours: 10
+  learning_objectives:
+    - Consolidar projetos e evidências em um portfólio público
+    - Executar ao menos uma simulação completa de entrevista (técnica + comportamental)

@@ -1,0 +1,97 @@
+- id: python-for-data
+  title: Python para dados (fundamentos práticos)
+  prerequisites: []
+  difficulty: foundational
+  estimated_hours: 6
+  learning_objectives:
+    - Manipular dados tabulares com pandas (seleção, filtro, agrupamento, valores ausentes)
+    - Explicar a diferença entre Series e DataFrame com palavras próprias
+  resources:
+    - type: course
+      title: "Kaggle Learn — Python"
+      url: "https://www.kaggle.com/learn/python"
+      priority: primary
+      status: not_started
+      notes: "Gratuito, prático, curto (poucas horas). Já pressupõe lógica de programação, que o usuário já tem."
+    - type: course
+      title: "Kaggle Learn — Pandas"
+      url: "https://www.kaggle.com/learn/pandas"
+      priority: primary
+      status: not_started
+      notes: "Sequência recomendada após o curso de Python. Exercícios com dataset real a cada lição."
+
+- id: ml-paradigms-overview
+  title: Panorama de IA, ML e Deep Learning
+  prerequisites: []
+  difficulty: foundational
+  estimated_hours: 4
+  learning_objectives:
+    - Diferenciar IA, Machine Learning e Deep Learning com exemplos próprios
+    - Diferenciar aprendizado supervisionado, não supervisionado e por reforço
+  resources:
+    - type: course
+      title: "DeepLearning.AI — Machine Learning Specialization, Curso 1 (Supervised Machine Learning: Regression and Classification)"
+      url: "https://www.coursera.org/specializations/machine-learning-introduction"
+      priority: primary
+      status: not_started
+      notes: "Vídeos gratuitos na DeepLearning.AI; certificado e exercícios avaliados requerem assinatura Coursera. Referência padrão (Andrew Ng/Stanford), atualizada em 2026, 4.9/5 com +4.8M alunos."
+
+- id: ml-fundamentals-supervised-unsupervised
+  title: Fundamentos de Machine Learning (regressão, classificação, clustering)
+  prerequisites: [ml-paradigms-overview, python-for-data]
+  difficulty: foundational
+  estimated_hours: 10
+  learning_objectives:
+    - Treinar e avaliar um modelo supervisionado simples (ex.: regressão logística, árvore de decisão)
+    - Explicar overfitting, underfitting e validação de modelo com palavras próprias
+  resources:
+    - type: course
+      title: "Kaggle Learn — Intro to Machine Learning"
+      url: "https://www.kaggle.com/learn/intro-to-machine-learning"
+      priority: primary
+      status: not_started
+      notes: "Prático, curto, com exercício avaliado em dataset real a cada lição. Cobre underfitting/overfitting e random forests."
+    - type: course
+      title: "DeepLearning.AI — Machine Learning Specialization, Curso 2 e 3"
+      url: "https://www.coursera.org/specializations/machine-learning-introduction"
+      priority: complementary
+      status: not_started
+      notes: "Aprofunda a teoria (redes neurais básicas, árvores de decisão, aprendizado não supervisionado) além do que o Kaggle cobre."
+
+- id: neural-networks-foundations
+  title: Fundamentos de redes neurais
+  prerequisites: [ml-fundamentals-supervised-unsupervised]
+  difficulty: intermediate
+  estimated_hours: 6
+  learning_objectives:
+    - Explicar com palavras próprias como forward propagation, loss, backpropagation e gradiente descendente funcionam juntos
+    - Descrever o papel de uma função de ativação e por que ela é necessária
+  resources:
+    - type: video
+      title: "3Blue1Brown — Neural Networks (série, 4 episódios)"
+      url: "https://www.youtube.com/c/3blue1brown/playlists"
+      priority: primary
+      status: not_started
+      notes: "Gratuito. Visual, do zero (o que é um neurônio/camada) até backpropagation via regra da cadeia, usando MNIST como exemplo concreto. Melhor recurso para intuição antes de código."
+    - type: course
+      title: "fast.ai — Practical Deep Learning for Coders, Lição 1"
+      url: "https://course.fast.ai/"
+      priority: practice
+      status: not_started
+      notes: "Gratuito, sem limite de uso. Abordagem código-primeiro: treina um classificador de imagens funcional antes da teoria completa. Requer ~1 ano de experiência de programação (já atendido)."
+
+- id: ml-experiment-project
+  title: "Entrega da fase: experimento de ML documentado"
+  prerequisites: [neural-networks-foundations]
+  difficulty: intermediate
+  estimated_hours: 6
+  learning_objectives:
+    - Treinar, avaliar e documentar um experimento de ML próprio sobre um dataset real
+    - Explicar decisões de pipeline (dados, modelo, métrica de avaliação) com palavras próprias
+  resources:
+    - type: practice
+      title: "Projeto próprio (dataset Kaggle à escolha)"
+      url: "https://www.kaggle.com/datasets"
+      priority: practice
+      status: not_started
+      notes: "Entrega da Fase 1 (PRD seção 11). Documentar como Study Note associada ao tópico, não apenas como código."
