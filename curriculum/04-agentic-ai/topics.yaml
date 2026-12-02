@@ -6,6 +6,19 @@
   learning_objectives:
     - Explicar o ciclo observação-decisão-ação de um agente
     - Diferenciar agente de um pipeline determinístico de prompts
+  resources:
+    - type: course
+      title: "Hugging Face Agents Course — Unit 1 (Introduction to Agents)"
+      url: "https://huggingface.co/learn/agents-course"
+      priority: primary
+      status: not_started
+      notes: "Gratuito, com certificado. Requer conta Hugging Face e Python básico. 4 unidades, da introdução até projeto final avaliado."
+    - type: docs
+      title: "OpenAI — A Practical Guide to Building Agents (PDF)"
+      url: "https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf"
+      priority: complementary
+      status: not_started
+      notes: "Guia oficial gratuito (34 páginas). Define os 3 pilares de um agente: modelos, ferramentas e instruções."
 
 - id: tools-and-workflows
   title: Ferramentas e workflows de agentes
@@ -14,6 +27,19 @@
   estimated_hours: 6
   learning_objectives:
     - Projetar e implementar uma ferramenta (tool) que um agente pode chamar com segurança
+  resources:
+    - type: course
+      title: "Hugging Face Agents Course — Unit 2 (Frameworks: smolagents, LangGraph, LlamaIndex)"
+      url: "https://huggingface.co/learn/agents-course"
+      priority: primary
+      status: not_started
+      notes: "Continuação do Unit 1; compara frameworks reais de orquestração de ferramentas."
+    - type: docs
+      title: "OpenAI — Building Agents (orquestração)"
+      url: "https://developers.openai.com/tracks/building-agents"
+      priority: complementary
+      status: not_started
+      notes: "Cobre padrões de orquestração (manager, decentralizado) para escalar workflows de agentes."
 
 - id: agent-state-and-memory
   title: Estado e memória de agentes
@@ -22,6 +48,13 @@
   estimated_hours: 5
   learning_objectives:
     - Explicar diferentes formas de memória de agente (curto prazo, longo prazo, recuperação)
+  resources:
+    - type: docs
+      title: "OpenAI — A Practical Guide to Building Agents (seção de state/memory)"
+      url: "https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf"
+      priority: primary
+      status: not_started
+      notes: "Mesmo guia do tópico de arquitetura; a seção de primitivas (modelos, ferramentas, estado/memória, orquestração) é o ponto de entrada direto para este tópico."
 
 - id: mcp-fundamentals
   title: Model Context Protocol (MCP)
@@ -30,6 +63,19 @@
   estimated_hours: 4
   learning_objectives:
     - Explicar o propósito do MCP e como ele padroniza integração de ferramentas externas
+  resources:
+    - type: docs
+      title: "Anthropic — Introducing the Model Context Protocol"
+      url: "https://www.anthropic.com/news/model-context-protocol"
+      priority: primary
+      status: not_started
+      notes: "Anúncio oficial com a motivação do protocolo (padrão aberto, arquitetura cliente-servidor)."
+    - type: docs
+      title: "Model Context Protocol — Documentação oficial"
+      url: "https://modelcontextprotocol.io/"
+      priority: primary
+      status: not_started
+      notes: "Especificação, SDKs e exemplos oficiais do protocolo."
 
 - id: human-in-the-loop-supervision
   title: Supervisão e human-in-the-loop
@@ -38,6 +84,13 @@
   estimated_hours: 3
   learning_objectives:
     - Projetar pontos de confirmação humana em um fluxo de agente antes de ações irreversíveis
+  resources:
+    - type: docs
+      title: "OpenAI — A Practical Guide to Building Agents (seção de safety e guardrails)"
+      url: "https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf"
+      priority: primary
+      status: not_started
+      notes: "Cobre práticas de segurança, previsibilidade e efetividade, incluindo supervisão humana em ações de alto risco — diretamente aplicável ao princípio human-in-the-loop do Axiom."
 
 - id: study-agent-project
   title: "Entrega da fase: agente que consulta progresso e sugere estudo"
@@ -46,3 +99,10 @@
   estimated_hours: 10
   learning_objectives:
     - Construir um agente que lê o progresso do usuário no Axiom e sugere a próxima atividade, com confirmação humana
+  resources:
+    - type: practice
+      title: "Projeto próprio (agente de recomendação sobre dados do Axiom)"
+      url: ""
+      priority: practice
+      status: not_started
+      notes: "Entrega da Fase 4 (PRD seção 11)."

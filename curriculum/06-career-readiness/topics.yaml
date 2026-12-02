@@ -5,6 +5,13 @@
   estimated_hours: 20
   learning_objectives:
     - Resolver problemas de padrões comuns de entrevista (arrays, árvores, grafos, DP) com análise de complexidade
+  resources:
+    - type: course
+      title: "NeetCode — Roadmap (NeetCode 150)"
+      url: "https://neetcode.io/roadmap"
+      priority: primary
+      status: not_started
+      notes: "Gratuito, usado por mais de 1 milhão de pessoas. Problemas organizados por padrão, com vídeo-solução gratuito e código em várias linguagens."
 
 - id: system-design-interviews
   title: Entrevistas de system design
@@ -13,6 +20,19 @@
   estimated_hours: 8
   learning_objectives:
     - Conduzir uma entrevista simulada de system design do início ao fim
+  resources:
+    - type: docs
+      title: "System Design Primer — framework de entrevista de 4 passos"
+      url: "https://github.com/donnemartin/system-design-primer"
+      priority: primary
+      status: not_started
+      notes: "Mesma fonte da trilha 05; aqui o foco é a seção de framework de entrevista e estudos de caso reais."
+    - type: docs
+      title: "ByteByteGo — System Design 101 (GitHub)"
+      url: "https://github.com/ByteByteGoHq/system-design-101"
+      priority: complementary
+      status: not_started
+      notes: "Revisão visual rápida antes de simulações de entrevista."
 
 - id: behavioral-interviews
   title: Entrevistas comportamentais
@@ -21,6 +41,19 @@
   estimated_hours: 4
   learning_objectives:
     - Estruturar respostas comportamentais (ex.: formato STAR) para histórico profissional próprio
+  resources:
+    - type: article
+      title: "Huru — Free STAR Method Guide & Worksheet"
+      url: "https://huru.ai/star-method/"
+      priority: primary
+      status: not_started
+      notes: "Gratuito, sem cadastro. Worksheet de 2 páginas: uma para construir uma história, outra para planejar histórias por competência (10 competências comuns)."
+    - type: article
+      title: "University of Arizona — STAR Method Worksheet"
+      url: "https://career.arizona.edu/resources/star-method-worksheet/"
+      priority: complementary
+      status: not_started
+      notes: "Fonte acadêmica gratuita, boa referência complementar de exemplos."
 
 - id: fde-customer-engineering
   title: Fundamentos de FDE / Customer Engineering
@@ -30,6 +63,19 @@
   learning_objectives:
     - Explicar o papel de um FDE e como discovery de cliente se traduz em requisitos técnicos
     - Praticar tradução de um problema de negócio em proposta de solução técnica
+  resources:
+    - type: article
+      title: "GeeksforGeeks — Forward Deployed Engineer (FDE): Role, Skills, Salary & Career Roadmap"
+      url: "https://www.geeksforgeeks.org/blogs/forward-deployed-engineer-role-skills-salary-roadmap/"
+      priority: primary
+      status: not_started
+      notes: "Gratuito. Visão geral do papel: engenharia de produção + integração de sistemas + julgamento de produto voltado ao cliente — alinhado ao objetivo de carreira prioritário do usuário."
+    - type: article
+      title: "DataCamp — What Is a Forward Deployed Engineer?"
+      url: "https://www.datacamp.com/blog/what-is-forward-deployed-engineer"
+      priority: complementary
+      status: not_started
+      notes: "Complementa com perspectiva de skills técnicas (Python, SQL, AWS/GCP, Docker/Kubernetes)."
 
 - id: portfolio-and-applications
   title: "Entrega da fase: portfólio e simulações de entrevista"
@@ -39,3 +85,10 @@
   learning_objectives:
     - Consolidar projetos e evidências em um portfólio público
     - Executar ao menos uma simulação completa de entrevista (técnica + comportamental)
+  resources:
+    - type: practice
+      title: "Portfólio próprio + simulações de entrevista"
+      url: ""
+      priority: practice
+      status: not_started
+      notes: "Entrega da Fase 6 (PRD seção 11)."

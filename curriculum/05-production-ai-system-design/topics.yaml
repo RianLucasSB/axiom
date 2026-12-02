@@ -5,6 +5,19 @@
   estimated_hours: 6
   learning_objectives:
     - Instrumentar uma aplicação de LLM com logging estruturado e métricas de qualidade
+  resources:
+    - type: course
+      title: "Full Stack Deep Learning — LLM Bootcamp (módulos de evaluation e LLMOps)"
+      url: "https://fullstackdeeplearning.com/llm-bootcamp/"
+      priority: primary
+      status: not_started
+      notes: "Mesma fonte usada na Fase 3; aqui focar nos módulos de deploy, monitoramento e LLMOps."
+    - type: course
+      title: "Evidently AI — ML Observability Course"
+      url: "https://www.evidentlyai.com/ml-observability-course"
+      priority: complementary
+      status: not_started
+      notes: "Curso open-source gratuito, focado especificamente em monitorar qualidade de sistemas de NLP/LLM em produção."
 
 - id: ai-security-guardrails
   title: Segurança, guardrails e prompt injection
@@ -13,6 +26,13 @@
   estimated_hours: 5
   learning_objectives:
     - Identificar vetores de prompt injection e implementar mitigação básica
+  resources:
+    - type: docs
+      title: "OWASP Top 10 for Large Language Model Applications"
+      url: "https://owasp.org/www-project-top-10-for-large-language-model-applications/"
+      priority: primary
+      status: not_started
+      notes: "Referência padrão da indústria para riscos de LLM (prompt injection, system prompt leakage) e mitigações (least privilege, defesa em camadas, human-in-the-loop para ações de risco). Versão mais atual também em genai.owasp.org/llm-top-10/."
 
 - id: ai-cost-reliability
   title: Custos e confiabilidade de IA em produção
@@ -21,6 +41,13 @@
   estimated_hours: 4
   learning_objectives:
     - Projetar limites de custo e estratégias de cache/fallback para chamadas de LLM
+  resources:
+    - type: course
+      title: "Full Stack Deep Learning — LLM Bootcamp (módulos de deploy e custo)"
+      url: "https://fullstackdeeplearning.com/llm-bootcamp/"
+      priority: primary
+      status: not_started
+      notes: "Mesma fonte dos dois tópicos anteriores; cobre ideação→deploy→monitoramento, incluindo considerações de custo de inferência."
 
 - id: system-design-fundamentals
   title: Fundamentos de system design
@@ -29,6 +56,19 @@
   estimated_hours: 8
   learning_objectives:
     - Desenhar um sistema distribuído simples considerando escalabilidade e disponibilidade
+  resources:
+    - type: docs
+      title: "System Design Primer (GitHub)"
+      url: "https://github.com/donnemartin/system-design-primer"
+      priority: primary
+      status: not_started
+      notes: "Gratuito, 362k+ estrelas. Cobre escalabilidade, cache, bancos, load balancing, CAP theorem e framework de 4 passos para entrevista."
+    - type: docs
+      title: "ByteByteGo — System Design 101 (GitHub)"
+      url: "https://github.com/ByteByteGoHq/system-design-101"
+      priority: complementary
+      status: not_started
+      notes: "Explica sistemas complexos com visuais e termos simples — bom complemento visual ao System Design Primer."
 
 - id: aws-docker-cicd
   title: AWS, Docker e CI/CD
@@ -37,6 +77,13 @@
   estimated_hours: 8
   learning_objectives:
     - Empacotar e implantar uma aplicação em container com pipeline de CI/CD
+  resources:
+    - type: course
+      title: "AWS Skill Builder — Cloud Practitioner Essentials"
+      url: "https://skillbuilder.aws/"
+      priority: primary
+      status: not_started
+      notes: "Gratuito via AWS Builder ID (sem cartão de crédito). Mesmo conteúdo do treinamento presencial pago. Docker e GitHub Actions já fazem parte da experiência prévia do usuário — foco aqui é profundidade em AWS."
 
 - id: axiom-production-deploy
   title: "Entrega da fase: versão funcional do Axiom em produção"
@@ -45,3 +92,10 @@
   estimated_hours: 15
   learning_objectives:
     - Implantar uma versão funcional do Axiom com observabilidade básica
+  resources:
+    - type: practice
+      title: "Deploy próprio do Axiom (AWS + Docker + CI/CD)"
+      url: ""
+      priority: practice
+      status: not_started
+      notes: "Entrega da Fase 5 (PRD seção 11)."

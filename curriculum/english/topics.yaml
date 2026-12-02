@@ -5,6 +5,13 @@
   estimated_hours: 4
   learning_objectives:
     - Usar vocabulário técnico de engenharia de software e IA corretamente em contexto falado e escrito
+  resources:
+    - type: course
+      title: "Engineering English"
+      url: "https://engineeringenglish.org/"
+      priority: primary
+      status: not_started
+      notes: "App/site gratuito com +7800 termos de engenharia, reconhecimento de voz on-device para checar pronúncia."
 
 - id: speaking-listening-practice
   title: Prática de speaking e listening
@@ -13,6 +20,13 @@
   estimated_hours: 8
   learning_objectives:
     - Sustentar uma conversa técnica de 10+ minutos em inglês sem preparo prévio
+  resources:
+    - type: course
+      title: "Speak Tech English"
+      url: "https://speaktechenglish.com/"
+      priority: primary
+      status: not_started
+      notes: "100+ lições gratuitas cobrindo vocabulário de standup, exemplos nativos e um AI speaking coach com feedback após cada prática falada."
 
 - id: behavioral-communication-english
   title: Comunicação e entrevistas comportamentais em inglês
@@ -21,6 +35,13 @@
   estimated_hours: 6
   learning_objectives:
     - Responder perguntas comportamentais em inglês de forma estruturada e natural
+  resources:
+    - type: course
+      title: "Speak Tech English — lições de entrevista e small talk"
+      url: "https://speaktechenglish.com/"
+      priority: primary
+      status: not_started
+      notes: "Mesma plataforma do tópico anterior, módulos específicos de entrevista. Combinar com a estrutura STAR já estudada na trilha Career Readiness (`behavioral-interviews`), praticando-a em inglês."
 
 - id: architecture-presentations-english
   title: Apresentações de arquitetura em inglês
@@ -29,3 +50,10 @@
   estimated_hours: 6
   learning_objectives:
     - Apresentar uma decisão de arquitetura própria em inglês para uma audiência técnica
+  resources:
+    - type: practice
+      title: "Mockly English — Mini Apps (explicar código/system design em voz alta)"
+      url: "https://app.mocklyenglish.com/"
+      priority: primary
+      status: not_started
+      notes: "Gratuito, sem necessidade de conta. Feito especificamente para praticar explicar código ou system design em voz alta."

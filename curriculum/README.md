@@ -46,11 +46,16 @@ Antes de marcar um recurso como pronto para uso, validar (Project Context, seç�
 | Trilha | Semanas | Status |
 |---|---|---|
 | [01 — AI Foundations](./01-ai-foundations/) | 1–4 | Pesquisado e curado |
-| [02 — LLM Fundamentals](./02-llm-fundamentals/) | 5–8 | Esqueleto (tópicos sem recursos) |
-| [03 — AI Application Engineering](./03-ai-application-engineering/) | 9–12 | Esqueleto |
-| [04 — Agentic AI](./04-agentic-ai/) | 13–16 | Esqueleto |
-| [05 — Production AI & System Design](./05-production-ai-system-design/) | 17–20 | Esqueleto |
-| [06 — Career Readiness](./06-career-readiness/) | 21–24 | Esqueleto |
-| [English](./english/) | paralelo | Esqueleto |
+| [02 — LLM Fundamentals](./02-llm-fundamentals/) | 5–8 | Pesquisado e curado |
+| [03 — AI Application Engineering](./03-ai-application-engineering/) | 9–12 | Pesquisado e curado |
+| [04 — Agentic AI](./04-agentic-ai/) | 13–16 | Pesquisado e curado |
+| [05 — Production AI & System Design](./05-production-ai-system-design/) | 17–20 | Pesquisado e curado |
+| [06 — Career Readiness](./06-career-readiness/) | 21–24 | Pesquisado e curado |
+| [English](./english/) | paralelo | Pesquisado e curado |
 
-Para preencher uma trilha em esqueleto, repita o processo usado na trilha 01: para cada tópico, pesquisar 1–3 recursos (priorizando as fontes já validadas em `project-context.md` seção 15: DeepLearning.AI, Hugging Face Learn, OpenAI Developers, Full Stack Deep Learning, AWS Skill Builder, NeetCode), verificar os critérios acima, e preencher `resources:` no `topics.yaml`.
+Todas as trilhas têm pelo menos um recurso primário por tópico técnico, pesquisado e validado contra os critérios acima. Os tópicos de "entrega da fase" (ligados a um projeto prático) propositalmente não têm recurso externo — a entrega é o próprio trabalho do usuário, registrado como Study Note.
+
+**O que ainda falta antes de tratar isso como definitivo:**
+- Confirmar manualmente cada URL antes do primeiro uso (pesquisa feita em dez/2026; links podem mudar).
+- Revisar carga horária (`estimated_hours`) após o diagnóstico de competências — são estimativas, não compromissos.
+- Microsoft Learn (RAG) marcado com nota de verificação adicional — a plataforma reorganiza módulos com frequência.

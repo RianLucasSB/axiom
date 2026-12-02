@@ -44,6 +44,8 @@ curriculum/              grade de estudos: trilhas, tópicos e recursos
 
 O código do produto (backend Java/Spring Boot, frontend Next.js) ainda não existe — este repositório está na fase de **Discovery & Design** (ver roadmap no PRD, seção 20): modelo de domínio, currículo inicial e decisões técnicas antes da implementação do V1 (Learning Management).
 
+> Resultado de "buscar materiais": todas as 6 trilhas técnicas + Inglês já têm pelo menos um recurso gratuito pesquisado e validado por tópico (ver tabela de status em `curriculum/README.md`). Os links foram pesquisados em dez/2026 e devem ser reconfirmados antes do primeiro uso.
+
 ## A grade de estudos (`curriculum/`)
 
 Cada trilha é uma pasta com um `README.md` descrevendo seu escopo e um ou mais arquivos de tópicos em YAML (`topics.yaml`), seguindo o formato:
@@ -72,8 +74,7 @@ Este currículo é a base de dados inicial do módulo **Curriculum** do produto 
 - [x] Modelo de domínio inicial (`CONTEXT.md`)
 - [x] ADR-0001: monólito modular
 - [x] Esqueleto da grade de estudos (6 trilhas técnicas + Inglês)
-- [x] Pesquisa de recursos para a Fase 1 (AI Foundations, semanas 1–4)
-- [ ] Pesquisa de recursos para as demais fases
+- [x] Pesquisa de recursos para todas as trilhas (técnicas + Inglês)
 - [ ] Diagnóstico de competências para calibrar o currículo de 24 semanas
 - [ ] Wireframes (Dashboard, Roadmap, Topic Detail, Study Session)
 - [ ] Implementação do V1 (Learning Management)

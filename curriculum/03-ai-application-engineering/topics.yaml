@@ -6,7 +6,13 @@
   learning_objectives:
     - Construir chamadas a uma API de LLM com parâmetros de controle (temperatura, max tokens, etc.)
     - Aplicar técnicas básicas de prompting (few-shot, chain-of-thought) e explicar quando usar cada uma
-  resources: []
+  resources:
+    - type: docs
+      title: "OpenAI Platform — Prompt Engineering Guide"
+      url: "https://platform.openai.com/docs/guides/prompt-engineering"
+      priority: primary
+      status: not_started
+      notes: "Documentação oficial, gratuita, cobre técnicas e boas práticas de prompting direto da API usada no mercado."
 
 - id: structured-outputs-function-calling
   title: Structured outputs e function calling
@@ -16,7 +22,19 @@
   learning_objectives:
     - Obter saída estruturada confiável de um LLM (ex.: JSON schema)
     - Implementar function calling e explicar o ciclo de decisão do modelo
-  resources: []
+  resources:
+    - type: docs
+      title: "OpenAI — Structured Outputs"
+      url: "https://developers.openai.com/api/docs/guides/structured-outputs"
+      priority: primary
+      status: not_started
+      notes: "Documentação oficial. Cobre strict mode e schema JSON suportado para saída garantidamente estruturada."
+    - type: docs
+      title: "OpenAI — Function Calling"
+      url: "https://platform.openai.com/docs/guides/function-calling"
+      priority: primary
+      status: not_started
+      notes: "Documentação oficial. Cobre definição de ferramentas, boas práticas de nomes/descrições e quando o modelo decide chamar uma função."
 
 - id: streaming-responses
   title: Streaming de respostas
@@ -25,7 +43,13 @@
   estimated_hours: 3
   learning_objectives:
     - Implementar consumo de resposta em streaming e explicar seu impacto na experiência do usuário
-  resources: []
+  resources:
+    - type: docs
+      title: "OpenAI — Streaming API Responses"
+      url: "https://developers.openai.com/api/docs/guides/streaming-responses"
+      priority: primary
+      status: not_started
+      notes: "Documentação oficial. Explica eventos tipados da Responses API e por que ela é recomendada para streaming (type-safe) em vez de Chat Completions."
 
 - id: rag-fundamentals
   title: RAG (Retrieval-Augmented Generation)
@@ -35,7 +59,19 @@
   learning_objectives:
     - Explicar o pipeline de RAG (indexação, retrieval, geração) com palavras próprias
     - Implementar um pipeline de RAG simples sobre documentos próprios
-  resources: []
+  resources:
+    - type: course
+      title: "DeepLearning.AI — Retrieval Augmented Generation (RAG)"
+      url: "https://www.deeplearning.ai/courses/retrieval-augmented-generation-rag/"
+      priority: primary
+      status: not_started
+      notes: "~26h em 5 módulos. Primeiro módulo gratuito para audit (sem certificado/labs); cobre o pipeline completo de RAG e avaliação para produção."
+    - type: article
+      title: "Microsoft Learn — Introduction to Retrieval Augmented Generation Concepts"
+      url: "https://learn.microsoft.com/en-us/training/modules/use-own-data-azure-openai/"
+      priority: complementary
+      status: not_started
+      notes: "Fundação conceitual curta e gratuita, útil antes de aprofundar no curso da DeepLearning.AI. Verificar link exato no momento do uso (Microsoft Learn reorganiza módulos com frequência)."
 
 - id: llm-application-evaluation
   title: Avaliação de aplicações de LLM
@@ -44,7 +80,13 @@
   estimated_hours: 5
   learning_objectives:
     - Definir critérios de avaliação para uma aplicação de LLM (qualidade, custo, latência)
-  resources: []
+  resources:
+    - type: course
+      title: "Full Stack Deep Learning — LLM Bootcamp"
+      url: "https://fullstackdeeplearning.com/llm-bootcamp/"
+      priority: primary
+      status: not_started
+      notes: "Gravações gratuitas (programa da Berkeley). Cobre o ciclo completo: prompting, RAG, fine-tuning, frameworks de avaliação e LLMOps."
 
 - id: personal-tutor-project
   title: "Entrega da fase: tutor baseado em documentos próprios"
@@ -53,4 +95,10 @@
   estimated_hours: 10
   learning_objectives:
     - Construir um tutor que responde com base nas notas e materiais pessoais do usuário
-  resources: []
+  resources:
+    - type: practice
+      title: "Projeto próprio (tutor RAG sobre notas do Axiom)"
+      url: ""
+      priority: practice
+      status: not_started
+      notes: "Entrega da Fase 3 (PRD seção 11) — primeira versão do V3 AI Learning Assistant."

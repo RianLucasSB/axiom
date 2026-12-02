@@ -5,7 +5,13 @@
   estimated_hours: 4
   learning_objectives:
     - Explicar o que é tokenização e por que LLMs não operam diretamente sobre palavras
-  resources: []
+  resources:
+    - type: course
+      title: "Hugging Face LLM Course — Capítulos 1–2"
+      url: "https://huggingface.co/learn/llm-course"
+      priority: primary
+      status: not_started
+      notes: "Gratuito e sem anúncios. Chega a implementar Byte-Pair Encoding, WordPiece e Unigram do zero. Requer bom conhecimento de Python."
 
 - id: embeddings
   title: Embeddings e representação semântica
@@ -15,7 +21,13 @@
   learning_objectives:
     - Explicar como embeddings capturam similaridade semântica
     - Calcular e interpretar similaridade entre embeddings (ex.: cosine similarity)
-  resources: []
+  resources:
+    - type: course
+      title: "Hugging Face LLM Course — capítulos de Datasets/Tokenizers e tarefas de NLP (5–8)"
+      url: "https://huggingface.co/learn/llm-course"
+      priority: primary
+      status: not_started
+      notes: "Mesma fonte do tópico anterior; cobre representação e uso prático de embeddings via Hub."
 
 - id: transformer-architecture
   title: Arquitetura Transformer e mecanismo de atenção
@@ -25,7 +37,19 @@
   learning_objectives:
     - Explicar self-attention com palavras próprias
     - Descrever o papel de encoder/decoder e por que decoder-only domina os LLMs atuais
-  resources: []
+  resources:
+    - type: article
+      title: "The Illustrated Transformer — Jay Alammar"
+      url: "https://jalammar.github.io/illustrated-transformer/"
+      priority: primary
+      status: not_started
+      notes: "Gratuito. Referência padrão da indústria para intuição visual de self-attention, multi-head attention e encoder/decoder, passo a passo com diagramas."
+    - type: course
+      title: "Hugging Face LLM Course — Capítulos 1–4 (Transformer fundamentals)"
+      url: "https://huggingface.co/learn/llm-course"
+      priority: complementary
+      status: not_started
+      notes: "Conecta a teoria da atenção ao uso prático da biblioteca Transformers (fine-tuning, Hub)."
 
 - id: llm-training-inference
   title: Treinamento e inferência de LLMs
@@ -35,7 +59,13 @@
   learning_objectives:
     - Diferenciar pre-training, fine-tuning e in-context learning
     - Explicar fatores que afetam custo e latência de inferência
-  resources: []
+  resources:
+    - type: course
+      title: "Hugging Face LLM Course — Fine-tuning e Hub"
+      url: "https://huggingface.co/learn/llm-course"
+      priority: primary
+      status: not_started
+      notes: "Cobre o ciclo prático de pegar um modelo pré-treinado e fazer fine-tuning/compartilhar no Hub — base concreta para entender treinamento vs. inferência."
 
 - id: semantic-similarity-project
   title: "Entrega da fase: experimento de similaridade semântica"
@@ -44,4 +74,10 @@
   estimated_hours: 5
   learning_objectives:
     - Construir um experimento próprio comparando embeddings de textos reais
-  resources: []
+  resources:
+    - type: practice
+      title: "Projeto próprio (embeddings sobre notas/textos pessoais)"
+      url: ""
+      priority: practice
+      status: not_started
+      notes: "Entrega da Fase 2 (PRD seção 11). Documentar como Study Note associada ao tópico."
