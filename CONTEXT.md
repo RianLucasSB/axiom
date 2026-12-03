@@ -94,6 +94,10 @@ _Avoid_: next review, spaced repetition date
 Um conjunto de perguntas usado para testar domínio de uma Skill via recuperação ativa, gerando um Assessment Attempt com resultado que se torna Evidence.
 _Avoid_: quiz, test
 
+**Diagnostic** (Diagnóstico de competências):
+Um Assessment inicial, feito dentro do produto pelo usuário autenticado (fluxo de onboarding, no primeiro acesso), cobrindo várias Skills de uma vez. Seu resultado é persistido como Evidence e define o Mastery State inicial de cada Skill — nunca é um processo externo ao produto. Pode ser refeito ou estendido quando novas Skills são adicionadas ao currículo.
+_Avoid_: skill test, placement test, avaliação externa
+
 ### Orientação e adaptação
 
 **Recommendation** (Recomendação):

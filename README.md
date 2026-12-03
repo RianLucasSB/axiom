@@ -64,7 +64,7 @@ Cada trilha é uma pasta com um `README.md` descrevendo seu escopo e um ou mais 
       status: not_started # not_started | in_progress | done
 ```
 
-Antes de cadastrar um recurso, validar: disponibilidade, atualidade, pré-requisitos, idioma e custo (ver `docs/project-context.md`, seção 15). A trilha `01-ai-foundations/` já contém uma primeira versão pesquisada e curada como modelo — as demais trilhas têm apenas o esqueleto de tópicos, a preencher com a mesma pesquisa.
+Antes de cadastrar um recurso, validar: disponibilidade, atualidade, pré-requisitos, idioma e custo (ver `docs/project-context.md`, seção 15). Todas as trilhas já têm recursos pesquisados e curados (ver tabela de status em `curriculum/README.md`).
 
 Este currículo é a base de dados inicial do módulo **Curriculum** do produto (ver modelo de domínio no PRD, seção 15) — quando o V1 existir, estes arquivos poderão ser importados diretamente.
 
@@ -73,8 +73,9 @@ Este currículo é a base de dados inicial do módulo **Curriculum** do produto 
 - [x] PRD e Project Context revisados
 - [x] Modelo de domínio inicial (`CONTEXT.md`)
 - [x] ADR-0001: monólito modular
+- [x] ADR-0002: Diagnostic como fluxo de onboarding dentro do produto (não como etapa externa prévia)
 - [x] Esqueleto da grade de estudos (6 trilhas técnicas + Inglês)
 - [x] Pesquisa de recursos para todas as trilhas (técnicas + Inglês)
-- [ ] Diagnóstico de competências para calibrar o currículo de 24 semanas
 - [ ] Wireframes (Dashboard, Roadmap, Topic Detail, Study Session)
-- [ ] Implementação do V1 (Learning Management)
+- [ ] Implementação do V1 (Learning Management) — inclui onboarding com Diagnostic
+- [ ] Calibração do currículo de 24 semanas via Diagnostic (depende do item anterior)

@@ -2,7 +2,7 @@
 
 Esta pasta é a grade de estudos do currículo técnico do Axiom: a sequência inicial de 24 semanas descrita no PRD (seção 11) e no Project Context (seção 8), quebrada em trilhas. **Inglês é tratado como trilha independente** (`english/`) e não entra na carga horária técnica de ~13h/semana — ver `CONTEXT.md`, seção "Separação deliberada".
 
-Este currículo é uma **hipótese inicial**, a ser validada por diagnóstico de competências antes de fixar carga por tópico (PRD, seção 11).
+Este currículo é uma **hipótese inicial**, a ser validada por um Diagnostic dentro do próprio produto (fluxo de onboarding do usuário autenticado — ver `CONTEXT.md` e `docs/adr/0002-in-app-onboarding-diagnostic.md`) antes de fixar carga por tópico. Isso só é possível depois que a fundação do produto existir — até lá, este currículo serve de ponto de partida, não de versão calibrada.
 
 ## Estrutura de cada trilha
 
@@ -57,5 +57,5 @@ Todas as trilhas têm pelo menos um recurso primário por tópico técnico, pesq
 
 **O que ainda falta antes de tratar isso como definitivo:**
 - Confirmar manualmente cada URL antes do primeiro uso (pesquisa feita em dez/2026; links podem mudar).
-- Revisar carga horária (`estimated_hours`) após o diagnóstico de competências — são estimativas, não compromissos.
+- Revisar carga horária (`estimated_hours`) após o Diagnostic no app — são estimativas, não compromissos.
 - Microsoft Learn (RAG) marcado com nota de verificação adicional — a plataforma reorganiza módulos com frequência.
