@@ -31,6 +31,8 @@ CONTEXT.md              glossário de domínio (linguagem ubíqua)
 docs/
   prd.md                PRD completo (requisitos, escopo, roadmap)
   project-context.md     contexto e visão do produto
+  flows.md               fluxos principais e wireframes de baixa fidelidade (V1)
+  data-model-v1.md       modelo lógico de dados do V1
   adr/                   decisões de arquitetura
 curriculum/              grade de estudos: trilhas, tópicos e recursos
   01-ai-foundations/
@@ -76,6 +78,8 @@ Este currículo é a base de dados inicial do módulo **Curriculum** do produto 
 - [x] ADR-0002: Diagnostic como fluxo de onboarding dentro do produto (não como etapa externa prévia)
 - [x] Esqueleto da grade de estudos (6 trilhas técnicas + Inglês)
 - [x] Pesquisa de recursos para todas as trilhas (técnicas + Inglês)
-- [ ] Wireframes (Dashboard, Roadmap, Topic Detail, Study Session)
+- [x] ADR-0003: Mastery State como projeção derivada de Evidence
+- [x] Fluxos principais e wireframes de baixa fidelidade — Onboarding/Diagnostic, Dashboard, Roadmap, Topic Detail, Study Session (`docs/flows.md`)
+- [x] Modelo lógico de dados do V1 (`docs/data-model-v1.md`)
 - [ ] Implementação do V1 (Learning Management) — inclui onboarding com Diagnostic
 - [ ] Calibração do currículo de 24 semanas via Diagnostic (depende do item anterior)
