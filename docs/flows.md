@@ -118,7 +118,7 @@ Wireframes aqui são esquemáticos (texto/ASCII), para validar a forma da inform
 1. Usuário revisa objetivos de aprendizagem — são o critério de avaliação de domínio, não de conclusão (ver `CONTEXT.md`).
 2. Marca status de consumo dos Resources (`not_started` → `in_progress` → `done`).
 3. Conclui Activities associadas — isso avança progresso de conteúdo do Topic, não o Mastery State da Skill.
-4. Registra Study Notes (resumo, explicação própria, dúvida, exemplo).
+4. Registra Study Notes (resumo, explicação própria, dúvida, exemplo) — editor markdown mínimo (negrito, itálico, heading, lista, código, toggle de visualização), sem recursos de grafo/backlink (ver `docs/data-model-v1.md`).
 5. Pode iniciar uma Study Session diretamente deste Topic.
 6. Quando o usuário sente que domina o Topic/Skill, pode disparar um Assessment (fora do escopo do V1 — V2) para gerar Evidence real de Mastery.
 
@@ -139,7 +139,7 @@ Wireframes aqui são esquemáticos (texto/ASCII), para validar a forma da inform
 **Passos:**
 1. Usuário inicia a sessão (de uma Activity específica ou de forma livre associada a um Topic).
 2. Pode pausar e retomar — duração real é acumulada, não apenas início/fim.
-3. Ao concluir, registra duração real (planejada vs. realizada) e pode deixar uma Study Note associada à sessão.
+3. Ao concluir, registra duração real (planejada vs. realizada) e pode deixar uma Study Note associada à sessão — é a mesma Study Note (e o mesmo editor) do Topic Detail, associada tanto ao Topic quanto à Session; não é um campo de texto separado.
 4. Sessão concluída aparece no histórico do Dashboard e conta para as horas estudadas da semana.
 
 ## Relação entre os fluxos
