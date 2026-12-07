@@ -15,7 +15,7 @@ erro claro quando o backend não está no ar.
 ## Proxy `/api/*`
 
 Em desenvolvimento, toda requisição a `/api/*` é encaminhada ao backend
-(Spring Boot, ver `backend/`) via `rewrites` em `next.config.ts`.
+(Spring Boot, AXI-5) via `rewrites` em `next.config.ts`.
 O destino padrão é `http://localhost:8080`; para apontar para outro endereço:
 
 ```bash
