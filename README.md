@@ -34,6 +34,7 @@ docs/
   flows.md               fluxos principais e wireframes de baixa fidelidade (V1)
   data-model-v1.md       modelo lógico de dados do V1
   adr/                   decisões de arquitetura
+backend/                 backend Java 21 / Spring Boot (monólito modular) — ver backend/README.md
 curriculum/              grade de estudos: trilhas, tópicos e recursos
   01-ai-foundations/
   02-llm-fundamentals/
@@ -44,7 +45,7 @@ curriculum/              grade de estudos: trilhas, tópicos e recursos
   english/
 ```
 
-O código do produto (backend Java/Spring Boot, frontend Next.js) ainda não existe — este repositório está na fase de **Discovery & Design** (ver roadmap no PRD, seção 20): modelo de domínio, currículo inicial e decisões técnicas antes da implementação do V1 (Learning Management).
+O scaffold do backend (Java/Spring Boot) já existe em [`backend/`](./backend/), ainda sem módulos de domínio implementados; o frontend Next.js ainda não existe. O repositório está saindo da fase de **Discovery & Design** (ver roadmap no PRD, seção 20): modelo de domínio, currículo inicial e decisões técnicas antes da implementação do V1 (Learning Management).
 
 > Resultado de "buscar materiais": todas as 6 trilhas técnicas + Inglês já têm pelo menos um recurso gratuito pesquisado e validado por tópico (ver tabela de status em `curriculum/README.md`). Os links foram pesquisados em dez/2026 e devem ser reconfirmados antes do primeiro uso.
 
