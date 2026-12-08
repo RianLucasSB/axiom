@@ -31,10 +31,19 @@ Leia `CONTEXT.md` (linguagem de domínio) e `docs/adr/` antes de mexer no códig
 ## Fluxo de uma issue
 
 1. Escolha uma issue pronta (Backlog/Todo sem bloqueadores abertos) e mova para *In Progress*.
-2. Branch com o nome sugerido pelo Linear (contém `axi-<n>`).
+2. Crie o branch a partir de `main` seguindo a regra de branches abaixo (não use o nome sugerido pelo Linear).
 3. Implemente só o que está em *Escopo*; o que está em *Fora de escopo* vira nova issue.
-4. Poste a evidência na issue, mova para *In Review* e abra o PR referenciando a issue.
-5. *Done* só depois do merge.
+4. Poste a evidência na issue, abra o PR para `main` referenciando a issue (`AXI-<n>` no título) e mova para *In Review*.
+5. *Done* só depois do merge do PR.
+
+## Branches e status (git workflow padrão)
+
+- Nome do branch: `<tipo>/axi-<n>-<descricao>`, com `tipo` = `feat` (funcionalidade nova, scaffold, melhoria) ou `fix` (correção de bug). `descricao` é curta, em kebab-case, sem acentos. Ex.: `feat/axi-5-scaffold-backend`, `fix/axi-12-health-timeout`.
+- Um branch por issue, sempre saindo de `main`; o PR volta para `main`.
+- Status no Linear acompanha o PR:
+  - issue com PR aberto → *In Review* (nunca fica em *In Progress* com PR aberto);
+  - PR mergeado → *Done*;
+  - PR fechado sem merge → volta para *In Progress* (ou *Canceled*, se a issue foi abandonada).
 
 ## Domínio (não negociável)
 
