@@ -52,6 +52,8 @@ Regra: `UserSkillMastery.state` só é recalculado quando uma nova `Evidence` é
 
 - **StudyNote** — id, user_id, topic_id (nullable), study_session_id (nullable), content, type (summary | explanation | question | example), created_at
 
+`content` é **markdown puro**, armazenado como `TEXT` (Postgres), sem limite artificial de tamanho por preocupação de espaço: `TEXT`/`VARCHAR` sem limite têm armazenamento idêntico, de tamanho variável — ocupam só o que foi escrito — e valores grandes (~2KB+) são automaticamente movidos para armazenamento TOAST comprimido pelo próprio Postgres. Um limite, se existir, deve ser por UX (evitar colar conteúdo gigante numa nota), nunca por custo de armazenamento. O editor de notas (Topic Detail e Study Session) é o mesmo componente — a nota escrita durante uma Study Session é a mesma `StudyNote`, associada tanto ao `topic_id` quanto ao `study_session_id`, e aparece na lista de notas do Topic depois.
+
 ## Diagnostic (ADR-0002)
 
 Não é uma tabela nova — é um `Evidence` com `type = diagnostic`, gerado em lote durante o Onboarding, uma linha por Skill respondida. O fluxo de onboarding em si não precisa de tabela própria: ele é um estado de UI (user ainda não tem nenhuma Evidence) resolvido ao criar as primeiras Evidences do usuário.
