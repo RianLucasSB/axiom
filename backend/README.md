@@ -1,15 +1,32 @@
 # Axiom — backend
 
-Backend do Axiom: **Java 21 + Spring Boot 4 + Gradle (Kotlin DSL)**, organizado como monólito modular ([ADR-0001](../docs/adr/0001-modular-monolith.md)). Ainda não há banco de dados nem autenticação.
+Backend do Axiom: **Java 21 + Spring Boot 4 + Gradle (Kotlin DSL)**, organizado como monólito modular ([ADR-0001](../docs/adr/0001-modular-monolith.md)). Persistência em **PostgreSQL 17** com migrations **Flyway**. Ainda não há autenticação.
 
 ## Pré-requisitos
 
 - Qualquer JDK **17 ou mais novo** para rodar o Gradle wrapper (Gradle 9.9.3).
+- **Docker** (com Compose v2): o Postgres local e os testes de integração (Testcontainers) rodam em containers.
 - **Não é preciso instalar o Java 21.** O build usa uma [Gradle toolchain](https://docs.gradle.org/current/userguide/toolchains.html) de Java 21. Se nenhum JDK 21 for encontrado na máquina, o plugin `foojay-resolver-convention` baixa um automaticamente (para `~/.gradle/jdks`) na primeira execução.
+
+## Banco de dados
+
+O Postgres local fica no [`docker-compose.yml`](../docker-compose.yml) da raiz do repositório (container `axiom-postgres`, volume `axiom-postgres-data`, porta **5433** no host):
+
+```bash
+docker compose up -d     # na raiz do repositório
+```
+
+A aplicação conecta em `jdbc:postgresql://localhost:5433/axiom` (usuário e senha `axiom`). Para outro ambiente, defina `AXIOM_DB_URL`, `AXIOM_DB_USER` e `AXIOM_DB_PASSWORD`.
+
+O schema é versionado pelo Flyway em `src/main/resources/db/migration/`. As migrations rodam sozinhas quando a aplicação sobe. `V1__baseline.sql` é vazia e só marca o ponto de partida. Para ver o que já foi aplicado:
+
+```bash
+docker compose exec postgres psql -U axiom -d axiom -c 'select version, description, success from flyway_schema_history'
+```
 
 ## Como rodar
 
-Todos os comandos rodam dentro de `backend/`:
+Com o Postgres de pé, todos os comandos rodam dentro de `backend/`:
 
 ```bash
 ./gradlew bootRun        # sobe a aplicação em http://localhost:8080
@@ -46,8 +63,11 @@ Por enquanto os módulos só contêm `package-info.java`: são fronteiras pronta
 
 ## Testes
 
+Os testes que sobem o contexto Spring usam `TestcontainersConfiguration`: um Postgres 17 descartável em container, compartilhado pela execução inteira, com as migrations Flyway aplicadas. Eles **não** usam o banco do `docker-compose.yml`, mas precisam do Docker rodando.
+
 | Teste | O que verifica |
 |---|---|
+| `persistence.FlywayBaselineIntegrationTest` | roda contra Postgres real; a baseline está em `flyway_schema_history` |
 | `AxiomApplicationTests` | o contexto Spring sobe sem erro |
 | `health.HealthEndpointTest` | sobe o servidor em porta aleatória; `GET /api/health` responde 200 com `{"status":"UP"}` |
 | `ModuleBoundariesTest` | nenhum módulo de domínio depende de outro |
