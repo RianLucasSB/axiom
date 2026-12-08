@@ -1,0 +1,26 @@
+# Local development database for the Axiom backend.
+# Usage (from the repo root): docker compose up -d
+name: axiom
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: axiom-postgres
+    environment:
+      POSTGRES_DB: axiom
+      POSTGRES_USER: axiom
+      POSTGRES_PASSWORD: axiom
+    ports:
+      # 5433 on the host to avoid clashing with other local Postgres instances on 5432.
+      - "5433:5432"
+    volumes:
+      - axiom-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U axiom -d axiom"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  axiom-postgres-data:
+    name: axiom-postgres-data

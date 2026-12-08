@@ -1,0 +1,2 @@
+-- Baseline migration: intentionally empty.
+-- Marks the starting point of the versioned schema; domain tables arrive in later migrations.
