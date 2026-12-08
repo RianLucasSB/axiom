@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "next typegen && tsc --noEmit"
+    "typecheck": "next typegen && tsc --noEmit",
+    "evidence:shot": "node scripts/evidence-shot.mts"
   },
   "dependencies": {
     "next": "16.5.0",
@@ -20,6 +21,7 @@
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.0",
+    "playwright": "^1.65.2",
     "typescript": "^5"
   },
   "packageManager": "pnpm@11.15.1"
