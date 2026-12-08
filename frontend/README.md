@@ -29,9 +29,23 @@ pnpm lint         # ESLint (eslint-config-next)
 pnpm typecheck    # next typegen + tsc --noEmit
 ```
 
+## Screenshots de evidência
+
+```bash
+pnpm exec playwright install chromium   # uma vez por máquina
+pnpm dev                                # em outro terminal
+pnpm evidence:shot / home               # → ../.evidence/home.png
+```
+
+Opções, hook de setup (`--setup`) e o template do comentário `## Evidência`
+estão no `CLAUDE.md` da raiz.
+
 ## Estrutura
 
 ```
+scripts/
+  evidence-shot.mts             comando `pnpm evidence:shot <rota> <nome>`
+  evidence-setup.example.mts    modelo de hook para autenticar/semear dados
 app/
   layout.tsx          layout raiz
   page.tsx            página inicial (placeholder)

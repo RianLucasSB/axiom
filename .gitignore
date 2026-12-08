@@ -8,3 +8,6 @@ build/
 *.iml
 .idea/
 .vscode/
+
+# Evidência local (screenshots para o Linear, ver CLAUDE.md) — nunca commitar
+.evidence/
