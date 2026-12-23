@@ -1,0 +1,89 @@
+.navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+.plan {
+  display: grid;
+  gap: 32px;
+}
+
+.section {
+  display: grid;
+  gap: 12px;
+}
+
+.section :is(h2, h3, p) {
+  margin: 0;
+}
+
+.section h2 {
+  font-size: 1.125rem;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.empty {
+  padding: 32px 24px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  text-align: center;
+}
+
+.empty h3 {
+  font-size: 1rem;
+}
+
+.empty p {
+  max-width: 480px;
+  margin: 8px auto 0;
+  color: var(--muted);
+}
+
+.navigation input,
+.field :is(input, select) {
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: inherit;
+  font: inherit;
+}
+
+.form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+}
+
+.field {
+  display: grid;
+  gap: 4px;
+}
+
+.activities {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.activity {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 16px;
+  overflow-wrap: anywhere;
+}
+
+.activity p {
+  grid-column: 1 / -1;
+}
