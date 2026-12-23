@@ -86,6 +86,7 @@
 
 .form label {
   display: grid;
+  align-content: start;
   gap: 4px;
 }
 
