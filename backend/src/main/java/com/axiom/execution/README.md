@@ -96,5 +96,16 @@ Migrations: `V11__study_sessions.sql` e `V14__study_sessions_pause.sql`. Endpoin
 | Duração planejada opcional, sem valor padrão | Não se inventa um plano que o usuário não fez. |
 | Concluir a sessão não muda o status da Activity nem do Topic | Tempo de estudo não é conclusão de conteúdo, nem Evidence (ADR-0003). |
 | `accumulated_ms` soma os intervalos fechados; `running_since` marca o início do intervalo aberto | Pausar e concluir fecham o intervalo; retomar abre outro. Em milissegundos, para várias pausas não acumularem arredondamento. |
-| Numa sessão concluída, `actual_duration_minutes` já desconta as pausas | Para somar ou listar, basta essa coluna; `ended_at - started_at` inclui as pausas. |
+| Numa sessão concluída, `actual_duration_minutes` já desconta as pausas | Para listar, basta essa coluna (para somar, use `accumulated_ms`); `ended_at - started_at` inclui as pausas. |
 | A resposta traz `elapsedSeconds`, medido em `serverTime` | O cronômetro soma o tempo desde `serverTime` só se a sessão estiver `in_progress`. |
+
+### Horas da semana
+
+`GET /api/sessions/current-week` soma as sessões `COMPLETED` do usuário na semana corrente. Não grava nada.
+
+| Regra | Motivo |
+|---|---|
+| Semana de segunda a domingo, no `users.timezone` | A mesma semana das Tasks. Os limites são a meia-noite local, então a semana da mudança de horário de verão tem uma hora a mais ou a menos. |
+| A sessão pertence inteira à semana em que **terminou** (`ended_at`) | Ela só conta depois de concluída, então aparece no total assim que o usuário conclui, e uma semana encerrada não muda mais. Dividi-la entre as semanas não é possível: os intervalos entre pausas não são guardados. |
+| Soma `accumulated_ms`, não `actual_duration_minutes` | Os minutos são arredondados por sessão; somá-los perderia até um minuto em cada uma. |
+| `technicalSeconds` e `englishSeconds`, além do total | A carga do Inglês nunca se mistura à carga técnica (`CONTEXT.md`). |
