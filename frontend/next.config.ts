@@ -7,6 +7,8 @@ const backendUrl = process.env.BACKEND_URL ?? "http://localhost:8080";
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
+  // No canto padrão (inferior esquerdo), o indicador cobre o botão "Sair" do menu.
+  devIndicators: { position: "bottom-right" },
   async rewrites() {
     return [
       {

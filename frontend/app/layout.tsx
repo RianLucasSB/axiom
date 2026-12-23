@@ -9,10 +9,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="pt-BR">
-      <body>
-        <header className="app-header">Axiom</header>
-        <main className="app-main">{children}</main>
-      </body>
+      <body>{children}</body>
     </html>
   );
 }

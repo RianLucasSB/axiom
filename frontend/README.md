@@ -9,8 +9,9 @@ pnpm install
 pnpm dev          # http://localhost:3000
 ```
 
-A página inicial chama `GET /api/health` e mostra o status do backend — ou um
-erro claro quando o backend não está no ar.
+A página inicial redireciona para `/dashboard`. Toda rota exige sessão (sem ela,
+vai para `/login`), então o backend precisa estar no ar e ter um usuário criado
+(ver "Usuários" em `backend/README.md`).
 
 ## Proxy `/api/*`
 
@@ -35,7 +36,7 @@ pnpm test         # Vitest + Testing Library
 ```bash
 pnpm exec playwright install chromium   # uma vez por máquina
 pnpm dev                                # em outro terminal
-pnpm evidence:shot / home               # → ../.evidence/home.png
+pnpm evidence:shot /login login         # → ../.evidence/login.png
 ```
 
 Opções, hook de setup (`--setup`) e o template do comentário `## Evidência`
@@ -50,13 +51,18 @@ scripts/
   evidence-setup.example.mts    modelo de hook para autenticar/semear dados
 app/
   layout.tsx          layout raiz
-  page.tsx            página inicial (placeholder)
-  login/              tela de login (e-mail/senha e Google)
+  page.tsx            redireciona para /dashboard
   auth.ts             chamadas de login, logout e /api/me, com o token CSRF
-  session-panel.tsx   mostra quem entrou e o botão de sair
-  backend-status.tsx  componente client que exibe o status de /api/health
-  health.ts           chamada a /api/health e normalização de erros
-  demo/markdown-editor/   página de demonstração do editor (/demo/markdown-editor)
+  (app)/              páginas que exigem sessão
+    app-shell.tsx     menu, usuário logado e verificação da sessão em /api/me
+    dashboard/ roadmap/ topics/[slug]/ session/[id]/ goals/   (placeholders)
+  (public)/           páginas sem sessão
+    login/            tela de login (e-mail/senha e Google)
+    demo/markdown-editor/   demonstração do editor (/demo/markdown-editor)
 components/
   markdown-editor/    editor markdown compartilhado (Topic Detail e Study Session)
+proxy.ts              redireciona ao login quem não tem cookie de sessão
 ```
+
+Página nova que exige sessão vai em `app/(app)/`. Página pública vai em
+`app/(public)/` e precisa entrar na exceção do `matcher` em `proxy.ts`.

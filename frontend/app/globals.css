@@ -3,7 +3,6 @@
   --bg: #ffffff;
   --fg: #171717;
   --muted: #666666;
-  --ok: #1a7f37;
   --error: #b42318;
   --border: #e5e5e5;
 }
@@ -13,7 +12,6 @@
     --bg: #0a0a0a;
     --fg: #ededed;
     --muted: #a1a1a1;
-    --ok: #4ac26b;
     --error: #ff7b72;
     --border: #2e2e2e;
   }
@@ -41,38 +39,6 @@ body {
   max-width: 720px;
   margin: 0 auto;
   padding: 24px 16px;
-}
-
-.session-panel,
-.backend-status {
-  margin-top: 24px;
-  padding: 12px 16px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-}
-
-.session-panel h2,
-.backend-status h2 {
-  margin: 0 0 4px;
-  font-size: 1rem;
-}
-
-.session-panel p,
-.backend-status p {
-  margin: 0;
-}
-
-.backend-status[data-state="loading"] {
-  color: var(--muted);
-}
-
-.backend-status[data-state="ok"] strong {
-  color: var(--ok);
-}
-
-.backend-status[data-state="error"] {
-  border-color: var(--error);
-  color: var(--error);
 }
 
 .login-form {
@@ -111,10 +77,6 @@ body {
 .button:disabled {
   opacity: 0.6;
   cursor: default;
-}
-
-.session-panel .button {
-  margin-top: 12px;
 }
 
 .form-error {

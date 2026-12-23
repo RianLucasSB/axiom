@@ -2,7 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type SubmitEvent } from "react";
-import { fetchGoogleEnabled, linkGoogle, login, type AuthError } from "../auth";
+import { fetchGoogleEnabled, linkGoogle, login, type AuthError } from "../../auth";
 
 const ERROR_MESSAGES: Record<AuthError, string> = {
   invalid_credentials: "E-mail ou senha incorretos.",
@@ -37,7 +37,8 @@ export function LoginForm() {
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     const password = String(form.get("password"));
     setPending(true);
     setError(undefined);
@@ -45,6 +46,10 @@ export function LoginForm() {
       ? await linkGoogle(password)
       : await login(String(form.get("email")), password);
     if (result.kind === "ok") {
+      // O Next mantém esta tela montada (oculta) depois da navegação: sem limpar, ela
+      // voltaria após o logout com a senha preenchida e o botão desabilitado.
+      formElement.reset();
+      setPending(false);
       router.replace("/");
       return;
     }
