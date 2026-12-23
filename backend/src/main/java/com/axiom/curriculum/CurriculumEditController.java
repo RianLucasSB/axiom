@@ -40,7 +40,9 @@ class CurriculumEditController {
             "topics_module_id_fkey", "O Module ainda tem Topics. Exclua-os antes.",
             "evidence_skill_id_fkey", "Há Evidence registrada para esta Skill.",
             "user_topic_progress_topic_id_fkey", "Há progresso registrado neste Topic.",
+            "user_resource_statuses_resource_id_fkey", "Há progresso registrado em recursos deste Topic.",
             "user_activity_statuses_activity_id_fkey", "Há progresso registrado em Activities deste Topic.",
+            "tasks_source_activity_id_fkey", "Há Tasks no plano do dia ligadas a Activities deste Topic.",
             "activities_topic_id_fkey", "O Topic tem Activities que não foram geradas dos recursos dele.");
     private static final String IN_USE = "Há outros dados que dependem deste item.";
 

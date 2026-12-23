@@ -23,6 +23,11 @@ class ActivityCatalog {
                 .param("slug", slug).query(Boolean.class).single();
     }
 
+    Optional<String> findTitle(long activityId) {
+        return jdbc.sql("select title from activities where id = :id")
+                .param("id", activityId).query(String.class).optional();
+    }
+
     Optional<Long> findTopicId(String slug) {
         return jdbc.sql("select id from topics where slug = :slug").param("slug", slug).query(Long.class).optional();
     }
