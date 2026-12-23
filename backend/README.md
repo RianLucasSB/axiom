@@ -188,6 +188,7 @@ Os testes que sobem o contexto Spring usam `TestcontainersConfiguration`: um Pos
 | `curriculum.CurriculumFilesTest` | leitura e validação dos YAMLs; cada tipo de erro é relatado com arquivo e item |
 | `curriculum.CurriculumImportIntegrationTest` | importa os YAMLs reais duas vezes sem mudar nada na segunda; atualizações mantêm os ids; o que saiu do YAML fica no banco e no relatório |
 | `admin.AdminCommandRunnerTest` | só o comando pedido roda; comando desconhecido falha |
+| `curriculum.TopicProgressIntegrationTest` | transições de status e timestamps, erros, isolamento por usuário, e que mudar o progresso não escreve em nenhuma outra tabela (Mastery/Evidence) |
 | `AxiomApplicationTests` | o contexto Spring sobe sem erro |
 | `health.HealthEndpointTest` | sobe o servidor em porta aleatória; `GET /api/health` responde 200 com `{"status":"UP"}` |
 | `ModuleBoundariesTest` | nenhum módulo de domínio depende de outro |
