@@ -228,8 +228,8 @@ class CurriculumEditIntegrationTest {
         ana.delete("/api/topics/edit-topic");
         ana.delete("/api/modules/edit-module");
         jdbc.update("""
-                insert into evidence (user_id, skill_id, type, summary)
-                select u.id, s.id, 'DIAGNOSTIC', 'x' from users u, skills s where s.slug = 'edit-skill' limit 1""");
+                insert into evidence (user_id, skill_id, type, diagnostic_answer, summary)
+                select u.id, s.id, 'DIAGNOSTIC', 'NEVER_SEEN', 'x' from users u, skills s where s.slug = 'edit-skill' limit 1""");
 
         assertInUse(ana.delete("/api/skills/edit-skill"), "Há Evidence registrada para esta Skill.");
         assertThat(count("evidence")).isEqualTo(1);

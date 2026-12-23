@@ -1,0 +1,36 @@
+# Módulo assessment
+
+Evidence, Mastery State e Diagnostic (termos em [`CONTEXT.md`](../../../../../../../CONTEXT.md), decisão em [ADR-0003](../../../../../../../docs/adr/0003-mastery-as-derived-projection.md)).
+
+O Mastery State nunca é escrito diretamente. Quem chama registra uma Evidence, e o estado é recalculado na mesma transação, a partir do histórico daquela Skill.
+
+## API
+
+| Endpoint | O que faz |
+|---|---|
+| `POST /api/skills/{slug}/diagnostic` | `{"answer"}` → grava uma Evidence `DIAGNOSTIC` e responde 201 com o Mastery resultante; 400 `invalid_request`; 404 `not_found` |
+| `GET /api/skills/mastery` | o Mastery de todas as Skills do currículo, na ordem dele |
+
+Mastery: `{"skill","state","lastEvidenceId","updatedAt"}`. `state` é `not_started`, `learning`, `needs_reinforcement` ou `mastered`. Sem Evidence, é `not_started` e os dois últimos campos são nulos. Nenhum endpoint aceita `state`.
+
+## Regras da projeção (`MasteryRules`)
+
+| Resposta no Diagnostic | `answer` | Mastery State |
+|---|---|---|
+| Nunca vi | `never_seen` | Not Started |
+| Já vi, não domino | `seen_not_mastered` | Learning |
+| Domino parcialmente | `partially_mastered` | Needs Reinforcement |
+| Domino bem | `well_mastered` | Learning |
+
+- Vale o Diagnostic mais recente da Skill.
+- Autoavaliação nunca resulta em `Mastered`. As regras para Assessment e aplicação prática são da V2; até lá, Evidence dos outros tipos é ignorada pela projeção.
+- `MasteryRules` não acessa o banco: um preview usa a mesma regra sem gravar nada.
+
+## Decisões
+
+| Escolha | Motivo |
+|---|---|
+| Coluna `evidence.diagnostic_answer` (`V10__evidence_diagnostic_answer.sql`), obrigatória em `DIAGNOSTIC` e proibida nos outros tipos | A regra depende da resposta, e `summary` é texto para pessoas. |
+| `MasteryProjection` é a única classe que escreve `evidence` e `user_skill_mastery` | Evidence gravada por fora não recalcularia o estado. O `MasteryWriteArchitectureTest` verifica isso. |
+| Um lock por usuário durante o registro | Sem ele, dois registros simultâneos não se enxergam, e o estado final poderia ser o da Evidence mais antiga. |
+| Repetir a mesma resposta cria outra Evidence | O histórico registra cada resposta. |
