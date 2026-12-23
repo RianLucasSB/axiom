@@ -1,0 +1,90 @@
+.roadmap {
+  display: grid;
+  gap: 40px;
+}
+
+.group {
+  display: grid;
+  gap: 12px;
+}
+
+.group h2,
+.empty h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.track {
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.track summary {
+  padding: 4px 0;
+  cursor: pointer;
+}
+
+.track summary :is(h3, h4, h5) {
+  display: inline;
+  margin: 0 0 0 4px;
+  overflow-wrap: anywhere;
+}
+
+.track h3 {
+  font-size: 1.125rem;
+}
+
+.track h4 {
+  font-size: 1rem;
+}
+
+.track h5 {
+  font-size: 0.875rem;
+}
+
+.children {
+  display: grid;
+  gap: 4px;
+  padding: 4px 0 4px 20px;
+}
+
+.muted {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.topics {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 4px 0 8px 20px;
+  list-style: none;
+}
+
+.topic {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 16px;
+}
+
+.topic a {
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+
+.empty {
+  padding: 32px 24px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  text-align: center;
+}
+
+.empty p {
+  max-width: 480px;
+  margin: 8px auto 0;
+  color: var(--muted);
+}
