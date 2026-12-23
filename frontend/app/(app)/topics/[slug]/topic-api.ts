@@ -15,6 +15,8 @@ export type LearningResource = {
   url: string | null;
   priority: ResourcePriority;
   notes: string | null;
+  /** Consumo do recurso pelo usuário. Não muda o progresso do Topic nem o Mastery. */
+  status: TopicStatus;
 };
 
 /**
@@ -41,9 +43,7 @@ export type Topic = CurriculumRef & {
 
 export type ProgressError = "unauthenticated" | "not_found" | "unavailable";
 
-export type ProgressResult =
-  | { kind: "ok"; progress: TopicProgress }
-  | { kind: "error"; error: ProgressError };
+export type SaveResult<T> = { kind: "ok"; saved: T } | { kind: "error"; error: ProgressError };
 
 /** O Topic, ou null se ele não existe. Lança em qualquer outra falha. */
 export async function fetchTopic(slug: string, signal?: AbortSignal): Promise<Topic | null> {
@@ -59,13 +59,24 @@ export async function fetchTopic(slug: string, signal?: AbortSignal): Promise<To
   return (await response.json()) as Topic;
 }
 
-export async function saveTopicProgress(
+export function saveTopicProgress(
   slug: string,
   status: TopicStatus,
-): Promise<ProgressResult> {
+): Promise<SaveResult<TopicProgress>> {
+  return putStatus(`/api/topics/${slug}/progress`, status);
+}
+
+export function saveResourceStatus(
+  id: number,
+  status: TopicStatus,
+): Promise<SaveResult<{ status: TopicStatus }>> {
+  return putStatus(`/api/resources/${id}/status`, status);
+}
+
+async function putStatus<T>(path: string, status: TopicStatus): Promise<SaveResult<T>> {
   try {
-    const response = await send("PUT", `/api/topics/${slug}/progress`, { status });
-    if (response.ok) return { kind: "ok", progress: (await response.json()) as TopicProgress };
+    const response = await send("PUT", path, { status });
+    if (response.ok) return { kind: "ok", saved: (await response.json()) as T };
     await drain(response);
     if (response.status === 401) return { kind: "error", error: "unauthenticated" };
     if (response.status === 404) return { kind: "error", error: "not_found" };

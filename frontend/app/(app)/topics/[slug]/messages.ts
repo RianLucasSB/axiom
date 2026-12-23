@@ -39,6 +39,12 @@ export const PROGRESS_ERROR_MESSAGES: Record<ProgressError, string> = {
   unavailable: "Não foi possível salvar o progresso agora. Tente de novo.",
 };
 
+export const RESOURCE_STATUS_ERROR_MESSAGES: Record<ProgressError, string> = {
+  unauthenticated: "Sua sessão terminou. Entre de novo para continuar.",
+  not_found: "Este recurso não existe mais.",
+  unavailable: "Não foi possível salvar o status agora. Tente de novo.",
+};
+
 export const ACTIVITY_ERROR_MESSAGES: Record<ProgressError, string> = {
   unauthenticated: "Sua sessão terminou. Entre de novo para continuar.",
   not_found: "Esta Activity não existe mais.",

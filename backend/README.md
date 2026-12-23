@@ -162,6 +162,8 @@ Os 409 trazem também `message`, com a explicação. As regras de exclusão est�
 
 Toda resposta de sucesso traz `elapsedSeconds` (tempo estudado, sem as pausas) e `serverTime`, a hora em que ele foi medido.
 
+`GET /api/sessions/current-week` responde `{weekStart, weekEnd, timezone, totalSeconds, technicalSeconds, englishSeconds}`: o tempo das sessões concluídas na semana corrente (segunda a domingo, no fuso do usuário). Regras no [README do módulo](src/main/java/com/axiom/execution/README.md#horas-da-semana).
+
 Corpo do `POST /api/sessions`: `topicSlug` ou `activityId` (exatamente um) e, opcional, `plannedDurationMinutes` (1 a 1440). Erros: 400 `invalid_topic`, `invalid_activity` ou `invalid_request`.
 
 ## Próximas atividades
@@ -295,12 +297,13 @@ Os testes que sobem o contexto Spring usam `TestcontainersConfiguration`: um Pos
 | `goals.GoalApiIntegrationTest` | seed dos Career Tracks, CRUD de Goal, validação e isolamento entre usuários, via HTTP |
 | `persistence.EvidenceSchemaIntegrationTest` | `update`, `delete` e `truncate` em `evidence` falham; excluir o usuário leva a Evidence junto; `last_evidence_id` só aceita Evidence do mesmo usuário e Skill |
 | `assessment.MasteryRulesTest` | tabela de decisão da projeção de Mastery |
-| `assessment.MasteryProjectionIntegrationTest` | registrar Evidence recalcula o Mastery na mesma transação; concluir Topics e Activities não o altera; erros, isolamento e registros simultâneos |
+| `assessment.MasteryProjectionIntegrationTest` | registrar Evidence recalcula o Mastery na mesma transação; concluir Topics e Activities não o altera; erros, isolamento e registros simultâneos; o preview do Diagnostic coincide com o que é gravado depois e não grava nada |
 | `MasteryWriteArchitectureTest` | só `MasteryProjection` escreve `evidence` e `user_skill_mastery`; nenhum método não privado recebe um Mastery State |
 | `execution.NextTopicIntegrationTest` | Topic com pré-requisito pendente não é sugerido e aparece quando ele é concluído; Inglês sugerido à parte; isolamento por usuário, via HTTP |
 | `execution.ActivityIntegrationTest` | geração idempotente a partir dos recursos primários; `GET /api/topics/{slug}/activities` em ordem de prioridade, com o status isolado por usuário; concluir e reabrir, e o efeito no progresso do Topic, sem tocar em Mastery nem Evidence |
 | `execution.TaskIntegrationTest` | plano por dia e por semana; Task vinculada e avulsa; concluir a Task conclui a Activity sem escrever em Mastery, Evidence ou progresso do Topic; validação e isolamento entre usuários, via HTTP |
 | `execution.StudySessionIntegrationTest` | iniciar, pausar, retomar, concluir e ler sessões (por id e a ativa), duração sem as pausas com relógio controlado, conflito com sessão ativa (inclusive em requisições simultâneas) e isolamento por usuário |
+| `execution.WeeklyStudyTimeIntegrationTest` | horas da semana: soma das sessões concluídas, sem perder segundos nem contar pausas; bordas da semana em fusos diferentes de UTC e com horário de verão; Inglês à parte; isolamento por usuário |
 | `knowledge.StudyNoteIntegrationTest` | CRUD de Study Notes, filtros por Topic e por sessão, validação, isolamento por usuário, exclusão de Topic e de sessão com notas, e que uma nota não escreve em nenhuma outra tabela |
 | `AxiomApplicationTests` | o contexto Spring sobe sem erro |
 | `health.HealthEndpointTest` | sobe o servidor em porta aleatória; `GET /api/health` responde 200 com `{"status":"UP"}` |
