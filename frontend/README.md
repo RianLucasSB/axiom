@@ -57,7 +57,8 @@ app/
   (app)/              páginas que exigem sessão
     app-shell.tsx     menu, usuário logado e verificação da sessão em /api/me
     onboarding/       primeiro acesso; o app-shell traz para cá quem não tem Evidence.
-                      onboarding.tsx lista os passos; os visitados ficam montados
+                      onboarding.tsx lista os passos; os visitados ficam montados.
+                      O resumo pede o Mastery inicial a POST /api/diagnostic/preview
     diagnostic/       questionário do Diagnostic (sem rota): recebe o currículo e as
                       respostas, devolve as respostas; não busca nem grava
     goals/            lista, criação, edição e exclusão de Goals
