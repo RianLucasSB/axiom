@@ -168,6 +168,7 @@ Os testes que sobem o contexto Spring usam `TestcontainersConfiguration`: um Pos
 | `identity.GoogleLoginIntegrationTest` | login com Google contra um provedor OIDC local (`FakeGoogle`); não substitui a verificação manual com o Google real |
 | `curriculum.CurriculumSchemaIntegrationTest` | entidades do currículo gravam e leem; slugs únicos, FKs e checks são impostos pelo banco |
 | `curriculum.TopicDetailsSchemaIntegrationTest` | pré-requisitos, objetivos e recursos gravam e leem; auto-referência, duplicatas e `type`/`priority` inválidos são rejeitados pelo banco |
+| `curriculum.TopicProgressIntegrationTest` | transições de status e timestamps, erros, isolamento por usuário, e que mudar o progresso não escreve em nenhuma outra tabela (Mastery/Evidence) |
 | `AxiomApplicationTests` | o contexto Spring sobe sem erro |
 | `health.HealthEndpointTest` | sobe o servidor em porta aleatória; `GET /api/health` responde 200 com `{"status":"UP"}` |
 | `ModuleBoundariesTest` | nenhum módulo de domínio depende de outro |

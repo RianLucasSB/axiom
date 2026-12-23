@@ -42,3 +42,19 @@ Migration: `V4__topic_prerequisites_objectives_resources.sql`. Valem as mesmas e
 | `url` opcional, mas nunca vazia | Alguns recursos dos YAMLs não têm link (`url: ""`). O importador grava `null`. |
 
 `TopicPrerequisiteRepository` só adiciona, remove e consulta: não há o que atualizar em uma linha que é só a chave.
+
+### Progresso do usuário
+
+Migration: `V6__user_topic_progress.sql`. É estado do usuário, não definição de currículo: tem `user_id` e passa por `UserScopedJdbc`.
+
+`PUT /api/topics/{slug}/progress` com `{"status": "not_started" | "in_progress" | "done"}` responde 200 com `status`, `startedAt` e `completedAt`; `400 invalid_request` para corpo ou status inválido; `404 not_found` se o Topic não existe. Qualquer status pode seguir qualquer outro:
+
+| Novo status | `started_at` | `completed_at` |
+|---|---|---|
+| `not_started` | apagado | apagado |
+| `in_progress` | mantido, ou agora se estava vazio | apagado |
+| `done` | mantido, ou agora se estava vazio | mantido se já estava `done`, senão agora |
+
+Sem linha na tabela, o Topic está `not_started`. O banco recusa timestamps que não combinam com o status.
+
+**Progresso não é Mastery** (ADR-0003): esta escrita só altera `user_topic_progress`. O `TopicProgressIntegrationTest` registra toda tabela escrita durante a requisição e falha se aparecer outra, inclusive tabelas criadas no futuro.
