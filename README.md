@@ -51,7 +51,7 @@ O scaffold do backend (Java/Spring Boot) já existe em [`backend/`](./backend/),
 
 ## A grade de estudos (`curriculum/`)
 
-Cada trilha é uma pasta com um `README.md` descrevendo seu escopo e um ou mais arquivos de tópicos em YAML (`topics.yaml`), seguindo o formato:
+Cada trilha é uma pasta com um `README.md` descrevendo seu escopo, um `track.yaml` com a divisão em competências e módulos (formato em `curriculum/README.md`) e um `topics.yaml` com os tópicos, seguindo o formato:
 
 ```yaml
 - id: neural-networks-basics

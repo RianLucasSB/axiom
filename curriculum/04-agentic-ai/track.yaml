@@ -1,0 +1,21 @@
+slug: agentic-ai
+title: Agentic AI
+kind: technical
+skills:
+  - slug: agent-design
+    title: Projetar agentes com ferramentas e memória
+    description: Explicar o ciclo de um agente, implementar ferramentas seguras e escolher a forma de estado e memória.
+    modules:
+      - slug: agent-building-blocks
+        title: Arquitetura, ferramentas e memória
+        topics: [agent-architecture-basics, tools-and-workflows, agent-state-and-memory]
+  - slug: agent-integration-and-supervision
+    title: Integrar agentes a sistemas externos com supervisão humana
+    description: Conectar ferramentas externas via MCP e definir pontos de confirmação humana antes de ações irreversíveis.
+    modules:
+      - slug: mcp-and-human-in-the-loop
+        title: MCP e human-in-the-loop
+        topics: [mcp-fundamentals, human-in-the-loop-supervision]
+      - slug: agent-integration-delivery
+        title: Entrega da fase
+        topics: [study-agent-project]

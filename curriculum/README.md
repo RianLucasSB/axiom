@@ -9,8 +9,30 @@ Este currículo é uma **hipótese inicial**, a ser validada por um Diagnostic d
 ```
 NN-nome-da-trilha/
   README.md     escopo da trilha, semanas previstas, entrega esperada
+  track.yaml     trilha, competências (Skills) e módulos, com os tópicos de cada módulo
   topics.yaml    lista de tópicos: objetivos, pré-requisitos e recursos
 ```
+
+A ordem alfabética das pastas é a ordem das trilhas. Os dois arquivos são importados para o banco pelo comando `import-curriculum` ([`backend/README.md`](../backend/README.md), "Importar o currículo"). Depois de editar, rode o comando de novo.
+
+## Formato de `track.yaml`
+
+```yaml
+slug: slug-da-trilha
+title: Título da trilha
+kind: technical              # technical | english (nunca somado à carga técnica)
+skills:
+  - slug: slug-da-competencia
+    title: Capacidade mensurável, começando por verbo   # o Diagnostic faz uma pergunta por Skill
+    description: O que o usuário consegue fazer         # opcional
+    modules:
+      - slug: slug-do-modulo
+        title: Título do módulo
+        topics: [id-de-um-topico, id-de-outro-topico]   # ids do topics.yaml da mesma pasta, na ordem de estudo
+```
+
+- Cada tópico do `topics.yaml` precisa estar em exatamente um módulo. Toda Skill tem ao menos um módulo, e todo módulo, ao menos um tópico.
+- Os slugs de cada nível são únicos no currículo inteiro. Eles identificam a linha no banco: mudar um slug (ou o `id` de um tópico) cria uma linha nova e deixa a antiga no banco, com os dados do usuário ligados a ela. Para renomear, mude só o `title`.
 
 ## Formato de `topics.yaml`
 
@@ -30,6 +52,11 @@ NN-nome-da-trilha/
       status: not_started      # not_started | in_progress | done
       notes: "Por que este recurso foi escolhido / o que ele cobre"
 ```
+
+- `prerequisites` aceita tópicos de qualquer trilha. Um id inexistente ou um ciclo impede a importação.
+- Textos com `: ` no meio precisam de aspas (`"... (ex.: JSON schema)"`); sem elas, o YAML os lê como um mapa.
+- O `status` dos recursos é estado do usuário e **não** é importado.
+- Dentro de um tópico, o recurso é identificado pelo `title` ou, se o título mudou, pela `url`.
 
 ## Critério de seleção de recursos
 

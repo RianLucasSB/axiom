@@ -4,7 +4,7 @@ Hierarquia do currículo: **Learning Track → Skill → Module → Topic** (ter
 
 ## Decisão: o currículo é compartilhado, não escopado por usuário
 
-As tabelas `learning_tracks`, `skills`, `modules`, `topics`, `topic_prerequisites`, `learning_objectives` e `learning_resources` **não têm `user_id`**. Existe uma única definição de currículo, igual para todos os usuários e reimportável a partir de `curriculum/*/topics.yaml`.
+As tabelas `learning_tracks`, `skills`, `modules`, `topics`, `topic_prerequisites`, `learning_objectives` e `learning_resources` **não têm `user_id`**. Existe uma única definição de currículo, igual para todos os usuários e reimportável a partir de `curriculum/*/track.yaml` e `topics.yaml`.
 
 - **Por quê:** o currículo é estrutura, não estado do usuário. Copiá-lo por usuário duplicaria linhas e obrigaria cada reimportação a atualizar todas as cópias.
 - **A regra "dados sempre isolados por usuário" continua valendo** para o estado do usuário (`UserTopicProgress`, `UserResourceStatus`, `Evidence`, `UserSkillMastery`...). Ele fica em tabelas próprias, com `user_id` e uma referência ao Topic ou à Skill.
@@ -26,6 +26,7 @@ Migration: `V3__curriculum_hierarchy.sql`.
 | Índice `(pai, sort_order)` | O Postgres não indexa FKs sozinho. Atende "filhos de X, em ordem". |
 | `difficulty` como `text` + `check`, em maiúsculas | Mesmo nome do enum `Difficulty`, sem conversor. Nos YAMLs o valor é minúsculo: o importador converte. |
 | `estimated_hours integer`, maior que zero | Todas as estimativas dos YAMLs são horas inteiras. |
+| `learning_tracks.kind`: `TECHNICAL`, `ENGLISH` (`V5__learning_track_kind.sql`), sem valor padrão | O Inglês é uma trilha própria, cuja carga nunca é somada à técnica (`CONTEXT.md`). Sem padrão, ninguém classifica uma trilha sem perceber. |
 
 As entidades são records do Spring Data JDBC que guardam o id do pai, sem navegação entre objetos.
 
@@ -42,3 +43,14 @@ Migration: `V4__topic_prerequisites_objectives_resources.sql`. Valem as mesmas e
 | `url` opcional, mas nunca vazia | Alguns recursos dos YAMLs não têm link (`url: ""`). O importador grava `null`. |
 
 `TopicPrerequisiteRepository` só adiciona, remove e consulta: não há o que atualizar em uma linha que é só a chave.
+
+## Importador
+
+`CurriculumImportCommand` (comando `import-curriculum`) → `CurriculumFiles` (lê e valida os YAMLs) → `CurriculumImporter` (grava, em uma transação) → `ImportReport`.
+
+| Escolha | Motivo |
+|---|---|
+| Learning Track, Skill, Module e Topic casam pelo `slug` | É o identificador público. A linha pode mudar de título, de ordem e até de pai sem trocar de `id`. |
+| Learning Resource casa pelo título e, se não achar, pela URL; nunca pela posição | O status de consumo de cada usuário aponta para a linha e não pode passar para outro recurso. |
+| Learning Objective casa pelo texto e, se não achar, pela posição | Corrigir um texto atualiza a linha, em vez de deixar a versão antiga no banco. Nenhum dado do usuário aponta para objetivos. |
+| Nada é excluído, nem pré-requisitos | O que saiu do YAML só aparece no relatório. Se um pré-requisito mantido no banco formar um ciclo com os novos, a importação falha e pede a exclusão manual dele. |

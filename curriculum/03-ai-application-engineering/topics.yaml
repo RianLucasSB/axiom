@@ -20,7 +20,7 @@
   difficulty: intermediate
   estimated_hours: 6
   learning_objectives:
-    - Obter saída estruturada confiável de um LLM (ex.: JSON schema)
+    - "Obter saída estruturada confiável de um LLM (ex.: JSON schema)"
     - Implementar function calling e explicar o ciclo de decisão do modelo
   resources:
     - type: docs

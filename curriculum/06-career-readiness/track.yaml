@@ -1,0 +1,28 @@
+slug: career-readiness
+title: Career Readiness
+kind: technical
+skills:
+  - slug: algorithmic-problem-solving
+    title: Resolver problemas de algoritmos e estruturas de dados
+    description: Reconhecer padrões comuns de entrevista (arrays, árvores, grafos, DP) e analisar a complexidade da solução.
+    modules:
+      - slug: algorithms-practice
+        title: Algoritmos e estruturas de dados
+        topics: [algorithms-data-structures]
+  - slug: technical-interviews
+    title: Conduzir entrevistas de system design e comportamentais
+    description: Conduzir uma entrevista simulada do início ao fim e estruturar respostas com histórico e portfólio próprios.
+    modules:
+      - slug: interview-preparation
+        title: Preparação para entrevistas
+        topics: [system-design-interviews, behavioral-interviews]
+      - slug: technical-interviews-delivery
+        title: Entrega da fase
+        topics: [portfolio-and-applications]
+  - slug: customer-engineering
+    title: Traduzir problemas de clientes em soluções técnicas
+    description: Conduzir discovery com o cliente e transformar um problema de negócio em requisitos e proposta de solução (FDE).
+    modules:
+      - slug: customer-engineering-basics
+        title: Fundamentos de FDE
+        topics: [fde-customer-engineering]

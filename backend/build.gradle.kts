@@ -27,6 +27,8 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-session-jdbc")
     // Argon2id, exigido pelo Argon2PasswordEncoder do Spring Security.
     implementation("org.bouncycastle:bcprov-jdk18on:1.82")
+    // Lê os YAMLs de curriculum/ no importador.
+    implementation("tools.jackson.dataformat:jackson-dataformat-yaml")
     runtimeOnly("org.postgresql:postgresql")
 
     testImplementation("org.springframework.boot:spring-boot-starter-test")
@@ -39,4 +41,6 @@ dependencies {
 
 tasks.withType<Test> {
     useJUnitPlatform()
+    // CurriculumImportIntegrationTest importa os YAMLs reais: mudá-los invalida o resultado dos testes.
+    inputs.dir("../curriculum")
 }

@@ -42,7 +42,7 @@
   difficulty: foundational
   estimated_hours: 10
   learning_objectives:
-    - Treinar e avaliar um modelo supervisionado simples (ex.: regressão logística, árvore de decisão)
+    - "Treinar e avaliar um modelo supervisionado simples (ex.: regressão logística, árvore de decisão)"
     - Explicar overfitting, underfitting e validação de modelo com palavras próprias
   resources:
     - type: course

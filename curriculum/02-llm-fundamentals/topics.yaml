@@ -20,7 +20,7 @@
   estimated_hours: 5
   learning_objectives:
     - Explicar como embeddings capturam similaridade semântica
-    - Calcular e interpretar similaridade entre embeddings (ex.: cosine similarity)
+    - "Calcular e interpretar similaridade entre embeddings (ex.: cosine similarity)"
   resources:
     - type: course
       title: "Hugging Face LLM Course — capítulos de Datasets/Tokenizers e tarefas de NLP (5–8)"

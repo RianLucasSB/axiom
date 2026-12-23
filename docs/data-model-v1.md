@@ -18,7 +18,7 @@ Por decisão de escopo (PRD seção 15): **o desenho físico (tipos de coluna, �
 
 ## Curriculum
 
-- **LearningTrack** — id, slug, title, order
+- **LearningTrack** — id, slug, title, kind (technical | english), order *(`kind` separa o Inglês das trilhas técnicas: a carga horária dele nunca é somada à técnica — `CONTEXT.md`, "Separação deliberada")*
 - **Skill** — id, learning_track_id, slug, title, description, order
 - **Module** — id, skill_id, slug, title, order
 - **Topic** — id, module_id, slug, title, difficulty, estimated_hours, order
@@ -26,7 +26,7 @@ Por decisão de escopo (PRD seção 15): **o desenho físico (tipos de coluna, �
 - **LearningObjective** — id, topic_id, description, order
 - **LearningResource** — id, topic_id, type (course | book | video | article | docs | practice), title, url (nullable), priority (primary | complementary | practice), notes, order
 
-Estas entidades são o destino natural dos arquivos em `curriculum/*/topics.yaml` — a importação inicial os popula.
+Estas entidades são populadas pelo comando `import-curriculum` (ver `backend/README.md`), a partir de `curriculum/*/track.yaml` (LearningTrack, Skill e Module) e `curriculum/*/topics.yaml` (Topic e seus detalhes). Reimportar atualiza as linhas existentes sem trocar os ids e nunca exclui nada, porque o estado do usuário aponta para elas.
 
 ## Progresso do usuário sobre o Curriculum
 

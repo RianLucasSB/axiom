@@ -135,11 +135,28 @@ O que acontece se o escopo for esquecido:
 
 **Limites**: a verificação pega o filtro esquecido, não o filtro errado, porque não interpreta o SQL. Na revisão, confira condições com `or` (use parênteses), joins entre duas tabelas do usuário (filtre as duas), `on conflict ... do update` e o que está sob `@SharedData`.
 
+## Importar o currículo
+
+O comando administrativo `import-curriculum` leva os YAMLs de [`curriculum/`](../curriculum/README.md) para o banco:
+
+```bash
+./gradlew bootRun --args='--spring.main.web-application-type=none --axiom.command=import-curriculum'
+```
+
+O diretório padrão é `../curriculum`; use `--curriculum-dir=<caminho>` para outro (necessário ao rodar o jar fora de `backend/`).
+
+- **Tudo ou nada**: qualquer problema nos arquivos (pré-requisito inexistente, ciclo, tópico fora de um módulo...) encerra o comando com código diferente de zero, lista todos os problemas encontrados naquela etapa da validação e não altera o banco.
+- **Idempotente**: rodar de novo só atualiza o que mudou, mantendo os ids.
+- **Nunca exclui**: o que saiu dos YAMLs continua no banco e aparece no relatório como `missing`. A exclusão, se for o caso, é manual.
+
+Um comando novo é um bean que implementa `com.axiom.admin.AdminCommand`, no módulo a que pertence.
+
 ## Estrutura de módulos
 
 ```
 src/main/java/com/axiom/
   AxiomApplication.java   ponto de entrada Spring Boot
+  admin/                  execução dos comandos administrativos (infraestrutura, não é domínio)
   health/                 GET /api/health (infraestrutura, não é domínio)
   userdata/               acesso a dados isolado por usuário, comum a todos os módulos (não é domínio)
   identity/               identidade e acesso do usuário
@@ -168,6 +185,9 @@ Os testes que sobem o contexto Spring usam `TestcontainersConfiguration`: um Pos
 | `identity.GoogleLoginIntegrationTest` | login com Google contra um provedor OIDC local (`FakeGoogle`); não substitui a verificação manual com o Google real |
 | `curriculum.CurriculumSchemaIntegrationTest` | entidades do currículo gravam e leem; slugs únicos, FKs e checks são impostos pelo banco |
 | `curriculum.TopicDetailsSchemaIntegrationTest` | pré-requisitos, objetivos e recursos gravam e leem; auto-referência, duplicatas e `type`/`priority` inválidos são rejeitados pelo banco |
+| `curriculum.CurriculumFilesTest` | leitura e validação dos YAMLs; cada tipo de erro é relatado com arquivo e item |
+| `curriculum.CurriculumImportIntegrationTest` | importa os YAMLs reais duas vezes sem mudar nada na segunda; atualizações mantêm os ids; o que saiu do YAML fica no banco e no relatório |
+| `admin.AdminCommandRunnerTest` | só o comando pedido roda; comando desconhecido falha |
 | `AxiomApplicationTests` | o contexto Spring sobe sem erro |
 | `health.HealthEndpointTest` | sobe o servidor em porta aleatória; `GET /api/health` responde 200 com `{"status":"UP"}` |
 | `ModuleBoundariesTest` | nenhum módulo de domínio depende de outro |
