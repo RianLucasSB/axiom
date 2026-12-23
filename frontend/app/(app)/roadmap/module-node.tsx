@@ -1,3 +1,4 @@
+import { AddItem } from "./add-item";
 import type { Module } from "./curriculum-api";
 import styles from "./roadmap.module.css";
 import { TopicItem } from "./topic-item";
@@ -17,6 +18,9 @@ export function ModuleNode({ module }: { module: Module }) {
           ))}
         </ul>
       )}
+      <div className={styles.children}>
+        <AddItem kind="topic" parentSlug={module.slug} parentTitle={module.title} />
+      </div>
     </details>
   );
 }

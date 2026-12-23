@@ -1,0 +1,80 @@
+.add {
+  justify-self: start;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.875rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.add:hover {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.form {
+  display: grid;
+  gap: 12px;
+  margin: 8px 0;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+
+.field {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+}
+
+.field :is(input, select, textarea) {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: inherit;
+  font: inherit;
+}
+
+.field input[aria-invalid="true"] {
+  border-color: var(--error);
+}
+
+.field textarea {
+  resize: vertical;
+}
+
+.hint,
+.fieldError {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.fieldError {
+  color: var(--error);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.stale {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: 8px 0;
+}

@@ -1,13 +1,8 @@
 import Link from "next/link";
-import type { Difficulty, Topic } from "./curriculum-api";
+import type { Topic } from "./curriculum-api";
+import { DIFFICULTY_LABELS } from "./messages";
 import { PendingPrerequisites } from "./pending-prerequisites";
 import styles from "./roadmap.module.css";
-
-const DIFFICULTY_LABELS: Record<Difficulty, string> = {
-  FOUNDATIONAL: "Fundamental",
-  INTERMEDIATE: "Intermediário",
-  ADVANCED: "Avançado",
-};
 
 export function TopicItem({ topic }: { topic: Topic }) {
   return (
