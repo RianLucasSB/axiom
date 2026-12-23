@@ -55,11 +55,13 @@ src/main/java/com/axiom/
   knowledge/              Study Notes
 ```
 
+O módulo `curriculum` tem [README próprio](src/main/java/com/axiom/curriculum/README.md), com o desenho físico das tabelas e a decisão de manter o currículo compartilhado entre usuários.
+
 Os termos seguem o glossário em [`CONTEXT.md`](../CONTEXT.md).
 
 Cada pacote de topo é um módulo de domínio. **Um módulo não importa classes de outro módulo.** Assim, uma extração futura para um serviço separado continua possível (ADR-0001). A regra é verificada pelo `ModuleBoundariesTest` (ArchUnit) e roda junto com `./gradlew test`. Ao criar um módulo novo, adicione-o à lista `MODULES` desse teste.
 
-Por enquanto os módulos só contêm `package-info.java`: são fronteiras prontas para receber código.
+Os módulos que só contêm `package-info.java` são fronteiras prontas para receber código.
 
 ## Testes
 
@@ -68,6 +70,7 @@ Os testes que sobem o contexto Spring usam `TestcontainersConfiguration`: um Pos
 | Teste | O que verifica |
 |---|---|
 | `persistence.FlywayBaselineIntegrationTest` | roda contra Postgres real; a baseline está em `flyway_schema_history` |
+| `curriculum.CurriculumSchemaIntegrationTest` | entidades do currículo gravam e leem; slugs únicos, FKs e checks são impostos pelo banco |
 | `AxiomApplicationTests` | o contexto Spring sobe sem erro |
 | `health.HealthEndpointTest` | sobe o servidor em porta aleatória; `GET /api/health` responde 200 com `{"status":"UP"}` |
 | `ModuleBoundariesTest` | nenhum módulo de domínio depende de outro |
