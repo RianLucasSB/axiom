@@ -75,7 +75,7 @@ Quem decide se um item está em uso são as chaves estrangeiras, não consultas 
 | Ao excluir um Topic | O que acontece |
 |---|---|
 | Outro Topic o tem como pré-requisito | 409 com a lista dos dependentes |
-| Progresso, status de Activity ou qualquer outra linha que aponte para o Topic, seus recursos ou suas Activities, de qualquer usuário | 409. Um progresso que voltou para `not_started` ainda é uma linha, e também bloqueia. |
+| Progresso, status de Activity, Task ou qualquer outra linha que aponte para o Topic, seus recursos ou suas Activities, de qualquer usuário | 409. Um progresso que voltou para `not_started` ainda é uma linha, e também bloqueia. |
 | Objetivos, recursos e os pré-requisitos que o próprio Topic declara | excluídos junto: são a definição dele |
 | Activities geradas dos recursos dele | excluídas junto: são derivadas, e a geração as recria se o Topic voltar |
 | Activities sem recurso de origem | 409: não vieram do currículo |

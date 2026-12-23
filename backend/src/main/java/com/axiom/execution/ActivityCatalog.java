@@ -1,5 +1,7 @@
 package com.axiom.execution;
 
+import java.util.Optional;
+
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -19,6 +21,11 @@ class ActivityCatalog {
     boolean topicExists(String slug) {
         return jdbc.sql("select exists (select 1 from topics where slug = :slug)")
                 .param("slug", slug).query(Boolean.class).single();
+    }
+
+    Optional<String> findTitle(long activityId) {
+        return jdbc.sql("select title from activities where id = :id")
+                .param("id", activityId).query(String.class).optional();
     }
 
     /**

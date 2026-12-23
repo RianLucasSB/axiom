@@ -109,6 +109,20 @@ Formato das respostas no [README do módulo](src/main/java/com/axiom/curriculum/
 
 Corpo do `POST` e do `PUT`: `{"title","description","priority","targetDate","careerTrackId"}`. `description` e `targetDate` são opcionais, e o `PUT` apaga o que não vier. `priority` é `HIGH`, `MEDIUM` ou `LOW`; `targetDate` é `AAAA-MM-DD`. Erros: 400 `invalid_career_track` (Career Track ausente ou inexistente) ou `invalid_request`.
 
+## Plano do dia (Tasks)
+
+| Endpoint | O que faz |
+|---|---|
+| `GET /api/tasks?date=AAAA-MM-DD` | Tasks do dia, na ordem em que foram adicionadas |
+| `GET /api/tasks?week=AAAA-MM-DD` | Tasks da semana (segunda a domingo) que contém a data, por dia |
+| `POST /api/tasks` | `{"date","title","sourceActivityId"}` → 201 com a Task `PENDING` |
+| `PUT /api/tasks/{id}/status` | `{"status"}`, `DONE` ou `PENDING` → 200. `DONE` também conclui a Activity de origem |
+| `DELETE /api/tasks/{id}` | remove → 204 |
+
+A Task é `{id, date, title, sourceActivityId, status}`. Sem `sourceActivityId`, ela é avulsa e `title` (até 200 caracteres) é obrigatório; com ele, `title` é opcional e o padrão é o da Activity. A listagem aceita `date` ou `week`, nunca os dois.
+
+Erros: 400 `invalid_request` ou `invalid_activity` (Activity inexistente); 404 `not_found`; 409 `activity_already_planned` (a Activity já está naquele dia). O que acontece com a Activity ao reabrir ou remover a Task está no [README do módulo](src/main/java/com/axiom/execution/README.md#tasks).
+
 ## Editar o currículo
 
 | Endpoint | Corpo |
@@ -246,6 +260,7 @@ Os testes que sobem o contexto Spring usam `TestcontainersConfiguration`: um Pos
 | `goals.GoalApiIntegrationTest` | seed dos Career Tracks, CRUD de Goal, validação e isolamento entre usuários, via HTTP |
 | `persistence.EvidenceSchemaIntegrationTest` | `update`, `delete` e `truncate` em `evidence` falham; excluir o usuário leva a Evidence junto; `last_evidence_id` só aceita Evidence do mesmo usuário e Skill |
 | `execution.ActivityIntegrationTest` | geração idempotente a partir dos recursos primários; `GET /api/topics/{slug}/activities` em ordem de prioridade, com o status isolado por usuário |
+| `execution.TaskIntegrationTest` | plano por dia e por semana; Task vinculada e avulsa; concluir a Task conclui a Activity sem escrever em Mastery, Evidence ou progresso do Topic; validação e isolamento entre usuários, via HTTP |
 | `AxiomApplicationTests` | o contexto Spring sobe sem erro |
 | `health.HealthEndpointTest` | sobe o servidor em porta aleatória; `GET /api/health` responde 200 com `{"status":"UP"}` |
 | `ModuleBoundariesTest` | nenhum módulo de domínio depende de outro |

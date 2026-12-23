@@ -49,7 +49,7 @@ Regra: `UserSkillMastery.state` só é recalculado quando uma nova `Evidence` é
 - **Activity** — id, topic_id, learning_resource_id (nullable), type, title, estimated_duration_minutes, priority (high | medium | low), order *(compartilhada, gerada dos recursos primários)*
 - **UserActivityStatus** — user_id, activity_id, status (not_started | in_progress | done)
 - **StudySession** — id, user_id, activity_id (nullable), topic_id (nullable), planned_duration_minutes, actual_duration_minutes, started_at, ended_at, status (planned | in_progress | paused | completed)
-- **Task** — id, user_id, title, date, source_activity_id (nullable), status *(itens do checklist diário/semanal — FR-08)*
+- **Task** — id, user_id, title, date, source_activity_id (nullable), status (pending | done) *(itens do checklist diário/semanal — FR-08; concluir uma Task vinculada conclui a Activity para o usuário)*
 - **RoutineAvailability** — id, user_id, day_of_week, start_time, end_time, is_exception, exception_date (nullable)
 
 ## Knowledge (mínimo usado no Topic Detail / Study Session do V1)
@@ -77,7 +77,7 @@ Activity ──1:N── UserActivityStatus (por User)
 Skill ──1:N── Evidence ──N:1── User
 Skill ──1:1── UserSkillMastery (por User) ──N:1── Evidence (last_evidence_id)
 User ──1:N── StudyNote ──N:1── Topic / StudySession (opcional)
-User ──1:N── Task
+User ──1:N── Task ──N:1── Activity (opcional)
 User ──1:N── RoutineAvailability
 ```
 
