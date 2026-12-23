@@ -131,6 +131,14 @@ Corpo do `POST` e do `PUT`: `{"title","description","priority","targetDate","car
 | 409 `in_use` | exclusão de item com filhos ou com dados de algum usuário |
 
 Os 409 trazem também `message`, com a explicação. As regras de exclusão estão no [README do módulo](src/main/java/com/axiom/curriculum/README.md#edição-manual).
+## Study Sessions
+
+| Endpoint | O que faz |
+|---|---|
+| `POST /api/sessions` | inicia → 201 com a sessão `in_progress`; 409 `session_already_in_progress` se já houver uma |
+| `POST /api/sessions/{id}/finish` | conclui → 200 com `endedAt` e `actualDurationMinutes`; 409 `session_not_in_progress`; 404 `not_found` |
+
+Corpo do `POST /api/sessions`: `topicSlug` ou `activityId` (exatamente um) e, opcional, `plannedDurationMinutes` (1 a 1440). Erros: 400 `invalid_topic`, `invalid_activity` ou `invalid_request`.
 
 ## Dados do usuário
 
@@ -250,6 +258,7 @@ Os testes que sobem o contexto Spring usam `TestcontainersConfiguration`: um Pos
 | `assessment.MasteryProjectionIntegrationTest` | registrar Evidence recalcula o Mastery na mesma transação; concluir Topics e Activities não o altera; erros, isolamento e registros simultâneos |
 | `MasteryWriteArchitectureTest` | só `MasteryProjection` escreve `evidence` e `user_skill_mastery`; nenhum método não privado recebe um Mastery State |
 | `execution.ActivityIntegrationTest` | geração idempotente a partir dos recursos primários; `GET /api/topics/{slug}/activities` em ordem de prioridade, com o status isolado por usuário |
+| `execution.StudySessionIntegrationTest` | iniciar e concluir sessões, duração calculada, conflito com sessão ativa (inclusive em requisições simultâneas) e isolamento por usuário |
 | `AxiomApplicationTests` | o contexto Spring sobe sem erro |
 | `health.HealthEndpointTest` | sobe o servidor em porta aleatória; `GET /api/health` responde 200 com `{"status":"UP"}` |
 | `ModuleBoundariesTest` | nenhum módulo de domínio depende de outro |
