@@ -59,7 +59,7 @@ Todo endpoint exige sessão, exceto `/api/health` e os de login. Sem sessão, a 
 |---|---|
 | `POST /api/auth/login` | `{"email","password"}` → 200 com o usuário; 401 `invalid_credentials`; 429 `too_many_attempts` (5 tentativas por conta ou 20 por IP em 15 min) |
 | `POST /api/auth/logout` | encerra a sessão no servidor → 204 |
-| `GET /api/me` | usuário da sessão |
+| `GET /api/me` | usuário da sessão. `onboardingRequired` é `true` enquanto ele não tiver nenhuma Evidence (ADR-0002); é calculado a cada leitura, não há flag gravada |
 | `GET /api/auth/methods` | métodos de login ligados neste ambiente |
 | `GET /api/oauth2/authorization/google` | inicia o login com Google |
 | `POST /api/auth/google/link` | `{"password"}`: confirma o vínculo quando o e-mail do Google já tem conta com senha |
@@ -243,6 +243,7 @@ Os testes que sobem o contexto Spring usam `TestcontainersConfiguration`: um Pos
 |---|---|
 | `persistence.FlywayBaselineIntegrationTest` | roda contra Postgres real; a baseline está em `flyway_schema_history` |
 | `identity.PasswordLoginIntegrationTest` | login, `/api/me`, logout, CSRF, limite de tentativas, expiração, reset de senha e ausência de credenciais nos logs |
+| `identity.OnboardingIntegrationTest` | `onboardingRequired` no login e em `/api/me`: vem só da Evidence do próprio usuário e nenhuma requisição o altera |
 | `identity.GoogleLoginIntegrationTest` | login com Google contra um provedor OIDC local (`FakeGoogle`); não substitui a verificação manual com o Google real |
 | `curriculum.CurriculumSchemaIntegrationTest` | entidades do currículo gravam e leem; slugs únicos, FKs e checks são impostos pelo banco |
 | `curriculum.TopicDetailsSchemaIntegrationTest` | pré-requisitos, objetivos e recursos gravam e leem; auto-referência, duplicatas e `type`/`priority` inválidos são rejeitados pelo banco |

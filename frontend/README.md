@@ -56,6 +56,7 @@ app/
   auth.ts             chamadas de login, logout e /api/me
   (app)/              páginas que exigem sessão
     app-shell.tsx     menu, usuário logado e verificação da sessão em /api/me
+    onboarding/       primeiro acesso; o app-shell traz para cá quem não tem Evidence
     goals/            lista, criação, edição e exclusão de Goals
     roadmap/          árvore Learning Track → Skill → Module → Topic, somente leitura,
                       com aviso de pré-requisitos pendentes
