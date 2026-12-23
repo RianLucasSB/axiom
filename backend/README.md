@@ -146,6 +146,14 @@ O que acontece se o escopo for esquecido:
 
 **Limites**: a verificação pega o filtro esquecido, não o filtro errado, porque não interpreta o SQL. Na revisão, confira condições com `or` (use parênteses), joins entre duas tabelas do usuário (filtre as duas), `on conflict ... do update` e o que está sob `@SharedData`.
 
+### Evidence é imutável
+
+`evidence` só aceita `insert` e `select` (ADR-0003). Triggers no banco recusam `update`, `delete` e `truncate`, venham de onde vierem. Para corrigir uma Evidence, registre outra.
+
+- **Exclusão de usuário**: `delete from users` apaga também a Evidence dele, por `on delete cascade`. O trigger só deixa um `delete` passar quando o dono já não existe em `users`, o que só acontece dentro desse cascade. Não há flag nem configuração que libere apagar Evidence de um usuário existente.
+- **`user_skill_mastery`**: `last_evidence_id` é obrigatório e aponta para uma Evidence do mesmo usuário e da mesma Skill. Sem linha, o estado é Not Started.
+- **Limite**: a aplicação conecta como dona das tabelas, então os triggers não impedem DDL (`drop trigger`, `alter table ... disable trigger`). Uma migration que faça isso precisa ser barrada na revisão.
+
 ## Importar o currículo
 
 O comando administrativo `import-curriculum` leva os YAMLs de [`curriculum/`](../curriculum/README.md) para o banco:
@@ -201,6 +209,7 @@ Os testes que sobem o contexto Spring usam `TestcontainersConfiguration`: um Pos
 | `admin.AdminCommandRunnerTest` | só o comando pedido roda; comando desconhecido falha |
 | `curriculum.TopicProgressIntegrationTest` | transições de status e timestamps, erros, isolamento por usuário, e que mudar o progresso não escreve em nenhuma outra tabela (Mastery/Evidence) |
 | `goals.GoalApiIntegrationTest` | seed dos Career Tracks, CRUD de Goal, validação e isolamento entre usuários, via HTTP |
+| `persistence.EvidenceSchemaIntegrationTest` | `update`, `delete` e `truncate` em `evidence` falham; excluir o usuário leva a Evidence junto; `last_evidence_id` só aceita Evidence do mesmo usuário e Skill |
 | `AxiomApplicationTests` | o contexto Spring sobe sem erro |
 | `health.HealthEndpointTest` | sobe o servidor em porta aleatória; `GET /api/health` responde 200 com `{"status":"UP"}` |
 | `ModuleBoundariesTest` | nenhum módulo de domínio depende de outro |
