@@ -1,3 +1,4 @@
+import { SkillMasteryBadge } from "@/components/mastery";
 import type { Skill } from "./curriculum-api";
 import { ModuleNode } from "./module-node";
 import styles from "./roadmap.module.css";
@@ -7,7 +8,7 @@ export function SkillNode({ skill }: { skill: Skill }) {
   return (
     <details className={styles.skill}>
       <summary>
-        <h4>{skill.title}</h4>
+        <h4>{skill.title}</h4> <SkillMasteryBadge skill={skill.slug} />
       </summary>
       <div className={styles.children}>
         <p className={styles.muted}>{skill.description}</p>

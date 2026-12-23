@@ -1,0 +1,32 @@
+.badge {
+  display: inline-block;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.not_started {
+  color: var(--muted);
+}
+
+/* Sem borda: é um aviso, não um estado. */
+.unavailable {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.learning {
+  border-color: var(--muted);
+}
+
+.needs_reinforcement {
+  border-color: var(--warning);
+  color: var(--warning);
+}
+
+.mastered {
+  border-color: var(--fg);
+  font-weight: 600;
+}

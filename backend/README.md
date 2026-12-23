@@ -153,8 +153,12 @@ Os 409 trazem também `message`, com a explicação. As regras de exclusão est�
 
 | Endpoint | O que faz |
 |---|---|
-| `POST /api/sessions` | inicia → 201 com a sessão `in_progress`; 409 `session_already_in_progress` se já houver uma |
-| `POST /api/sessions/{id}/finish` | conclui → 200 com `endedAt` e `actualDurationMinutes`; 409 `session_not_in_progress`; 404 `not_found` |
+| `POST /api/sessions` | inicia → 201 com a sessão `in_progress`; 409 `session_already_in_progress` se já houver uma em andamento ou pausada |
+| `POST /api/sessions/{id}/pause` | pausa → 200; 409 `session_not_in_progress`; 404 `not_found` |
+| `POST /api/sessions/{id}/resume` | retoma → 200; 409 `session_not_paused`; 404 `not_found` |
+| `POST /api/sessions/{id}/finish` | conclui, mesmo pausada → 200 com `endedAt` e `actualDurationMinutes`; 409 `session_not_in_progress`; 404 `not_found` |
+
+Toda resposta de sucesso traz `elapsedSeconds` (tempo estudado, sem as pausas) e `serverTime`, a hora em que ele foi medido.
 
 Corpo do `POST /api/sessions`: `topicSlug` ou `activityId` (exatamente um) e, opcional, `plannedDurationMinutes` (1 a 1440). Erros: 400 `invalid_topic`, `invalid_activity` ou `invalid_request`.
 
@@ -280,7 +284,7 @@ Os testes que sobem o contexto Spring usam `TestcontainersConfiguration`: um Pos
 | `MasteryWriteArchitectureTest` | só `MasteryProjection` escreve `evidence` e `user_skill_mastery`; nenhum método não privado recebe um Mastery State |
 | `execution.ActivityIntegrationTest` | geração idempotente a partir dos recursos primários; `GET /api/topics/{slug}/activities` em ordem de prioridade, com o status isolado por usuário; concluir e reabrir, e o efeito no progresso do Topic, sem tocar em Mastery nem Evidence |
 | `execution.TaskIntegrationTest` | plano por dia e por semana; Task vinculada e avulsa; concluir a Task conclui a Activity sem escrever em Mastery, Evidence ou progresso do Topic; validação e isolamento entre usuários, via HTTP |
-| `execution.StudySessionIntegrationTest` | iniciar e concluir sessões, duração calculada, conflito com sessão ativa (inclusive em requisições simultâneas) e isolamento por usuário |
+| `execution.StudySessionIntegrationTest` | iniciar, pausar, retomar e concluir sessões, duração sem as pausas com relógio controlado, conflito com sessão ativa (inclusive em requisições simultâneas) e isolamento por usuário |
 | `AxiomApplicationTests` | o contexto Spring sobe sem erro |
 | `health.HealthEndpointTest` | sobe o servidor em porta aleatória; `GET /api/health` responde 200 com `{"status":"UP"}` |
 | `ModuleBoundariesTest` | nenhum módulo de domínio depende de outro |
