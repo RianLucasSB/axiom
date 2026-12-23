@@ -37,7 +37,7 @@ class TopicProgressRepository {
                         union all
                         select distinct a.topic_id, 'IN_PROGRESS', cast(null as timestamptz), cast(null as timestamptz)
                         from user_activity_statuses s
-                        join activities a on a.id = s.activity_id
+                        join user_activities a on a.id = s.activity_id and a.user_id = :currentUserId
                         where s.user_id = :currentUserId and s.status <> 'NOT_STARTED'
                           and not exists (select 1 from user_topic_progress p
                                           where p.topic_id = a.topic_id and p.user_id = :currentUserId)""")
