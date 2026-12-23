@@ -96,6 +96,8 @@ unset AXIOM_USER_PASSWORD
 | `GET /api/curriculum/tree` | `{"tracks":[...]}`: Learning Track → Skill → Module → Topic, na ordem do currículo, com o `status` do usuário em cada Topic e nos pré-requisitos diretos dele |
 | `GET /api/topics/{slug}` | o Topic com trilha, Skill, Module, objetivos, recursos (com o `status` do usuário em cada um), pré-requisitos diretos e o progresso do usuário; 404 `not_found` |
 | `PUT /api/resources/{id}/status` | marca o status do recurso para o usuário: `{"status": "not_started" \| "in_progress" \| "done"}`; 400 `invalid_request`, 404 `not_found` |
+| `GET /api/topics/{slug}/activities` | as Activities do Topic, com o `status` do usuário em cada uma; 404 `not_found` |
+| `PUT /api/activities/{id}/status` | marca o status da Activity para o usuário: `{"status": "NOT_STARTED" \| "IN_PROGRESS" \| "DONE"}`; 400 `invalid_request`, 404 `not_found` |
 | `GET /api/curriculum/progress` | Topics concluídos pelo usuário e total de Topics, por Learning Track |
 
 Formato das respostas no [README do módulo](src/main/java/com/axiom/curriculum/README.md#leitura).
@@ -295,8 +297,8 @@ Os testes que sobem o contexto Spring usam `TestcontainersConfiguration`: um Pos
 | `assessment.MasteryRulesTest` | tabela de decisão da projeção de Mastery |
 | `assessment.MasteryProjectionIntegrationTest` | registrar Evidence recalcula o Mastery na mesma transação; concluir Topics e Activities não o altera; erros, isolamento e registros simultâneos |
 | `MasteryWriteArchitectureTest` | só `MasteryProjection` escreve `evidence` e `user_skill_mastery`; nenhum método não privado recebe um Mastery State |
-| `execution.ActivityIntegrationTest` | geração idempotente a partir dos recursos primários; `GET /api/topics/{slug}/activities` em ordem de prioridade, com o status isolado por usuário |
 | `execution.NextTopicIntegrationTest` | Topic com pré-requisito pendente não é sugerido e aparece quando ele é concluído; Inglês sugerido à parte; isolamento por usuário, via HTTP |
+| `execution.ActivityIntegrationTest` | geração idempotente a partir dos recursos primários; `GET /api/topics/{slug}/activities` em ordem de prioridade, com o status isolado por usuário; concluir e reabrir, e o efeito no progresso do Topic, sem tocar em Mastery nem Evidence |
 | `execution.TaskIntegrationTest` | plano por dia e por semana; Task vinculada e avulsa; concluir a Task conclui a Activity sem escrever em Mastery, Evidence ou progresso do Topic; validação e isolamento entre usuários, via HTTP |
 | `execution.StudySessionIntegrationTest` | iniciar, pausar, retomar e concluir sessões, duração sem as pausas com relógio controlado, conflito com sessão ativa (inclusive em requisições simultâneas) e isolamento por usuário |
 | `execution.WeeklyStudyTimeIntegrationTest` | horas da semana: soma das sessões concluídas, sem perder segundos nem contar pausas; bordas da semana em fusos diferentes de UTC e com horário de verão; Inglês à parte; isolamento por usuário |

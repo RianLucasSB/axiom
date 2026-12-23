@@ -82,6 +82,26 @@
   overflow-wrap: anywhere;
 }
 
+.activities {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.activity {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: 0 12px;
+  overflow-wrap: anywhere;
+}
+
+.activity .muted {
+  grid-column: 2;
+}
+
 .tag {
   padding: 0 8px;
   border: 1px solid var(--border);
