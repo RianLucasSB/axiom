@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { GoalCard } from "./goal-card";
 import { GoalForm } from "./goal-form";
 import {
@@ -19,7 +19,12 @@ type State =
 /** O que está aberto na tela. Só uma coisa por vez, para não descartar um rascunho. */
 type Open = { kind: "new" } | { kind: "edit" | "delete"; id: string } | null;
 
-export function Goals() {
+type Props = {
+  /** Recebe a quantidade de Goals a cada carga ou mudança. Precisa ser estável entre renders. */
+  onCountChange?: (count: number) => void;
+};
+
+export function Goals({ onCountChange }: Props) {
   const [state, setState] = useState<State>({ kind: "loading" });
   const [version, setVersion] = useState(0);
   const [open, setOpen] = useState<Open>(null);
@@ -38,6 +43,12 @@ export function Goals() {
     );
     return () => controller.abort();
   }, [version]);
+
+  const count = state.kind === "loaded" ? state.goals.length : null;
+  // Antes da pintura: quem usa a contagem não pode mostrar um valor diferente da lista.
+  useLayoutEffect(() => {
+    if (count !== null) onCountChange?.(count);
+  }, [count, onCountChange]);
 
   const reload = () => setVersion((current) => current + 1);
 

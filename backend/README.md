@@ -94,7 +94,8 @@ unset AXIOM_USER_PASSWORD
 | Endpoint | O que faz |
 |---|---|
 | `GET /api/curriculum/tree` | `{"tracks":[...]}`: Learning Track → Skill → Module → Topic, na ordem do currículo, com o `status` do usuário em cada Topic e nos pré-requisitos diretos dele |
-| `GET /api/topics/{slug}` | o Topic com trilha, Skill, Module, objetivos, recursos, pré-requisitos diretos e o progresso do usuário; 404 `not_found` |
+| `GET /api/topics/{slug}` | o Topic com trilha, Skill, Module, objetivos, recursos (com o `status` do usuário em cada um), pré-requisitos diretos e o progresso do usuário; 404 `not_found` |
+| `PUT /api/resources/{id}/status` | marca o status do recurso para o usuário: `{"status": "not_started" \| "in_progress" \| "done"}`; 400 `invalid_request`, 404 `not_found` |
 | `GET /api/curriculum/progress` | Topics concluídos pelo usuário e total de Topics, por Learning Track |
 
 Formato das respostas no [README do módulo](src/main/java/com/axiom/curriculum/README.md#leitura).
@@ -109,6 +110,20 @@ Formato das respostas no [README do módulo](src/main/java/com/axiom/curriculum/
 | `GET`, `PUT`, `DELETE /api/goals/{id}` | lê, substitui (200) e exclui (204); 404 `not_found` |
 
 Corpo do `POST` e do `PUT`: `{"title","description","priority","targetDate","careerTrackId"}`. `description` e `targetDate` são opcionais, e o `PUT` apaga o que não vier. `priority` é `HIGH`, `MEDIUM` ou `LOW`; `targetDate` é `AAAA-MM-DD`. Erros: 400 `invalid_career_track` (Career Track ausente ou inexistente) ou `invalid_request`.
+
+## Plano do dia (Tasks)
+
+| Endpoint | O que faz |
+|---|---|
+| `GET /api/tasks?date=AAAA-MM-DD` | Tasks do dia, na ordem em que foram adicionadas |
+| `GET /api/tasks?week=AAAA-MM-DD` | Tasks da semana (segunda a domingo) que contém a data, por dia |
+| `POST /api/tasks` | `{"date","title","sourceActivityId"}` → 201 com a Task `PENDING` |
+| `PUT /api/tasks/{id}/status` | `{"status"}`, `DONE` ou `PENDING` → 200. `DONE` também conclui a Activity de origem |
+| `DELETE /api/tasks/{id}` | remove → 204 |
+
+A Task é `{id, date, title, sourceActivityId, status}`. Sem `sourceActivityId`, ela é avulsa e `title` (até 200 caracteres) é obrigatório; com ele, `title` é opcional e o padrão é o da Activity. A listagem aceita `date` ou `week`, nunca os dois.
+
+Erros: 400 `invalid_request` ou `invalid_activity` (Activity inexistente); 404 `not_found`; 409 `activity_already_planned` (a Activity já está naquele dia). O que acontece com a Activity ao reabrir ou remover a Task está no [README do módulo](src/main/java/com/axiom/execution/README.md#tasks).
 
 ## Editar o currículo
 
@@ -258,6 +273,7 @@ Os testes que sobem o contexto Spring usam `TestcontainersConfiguration`: um Pos
 | `curriculum.CurriculumEditIntegrationTest` | criação, edição e exclusão de Skill, Module e Topic via HTTP; slug duplicado e exclusão de item em uso respondem 409, inclusive para tabelas desconhecidas, sem apagar nada |
 | `admin.AdminCommandRunnerTest` | só o comando pedido roda; comando desconhecido falha |
 | `curriculum.TopicProgressIntegrationTest` | transições de status e timestamps, erros, isolamento por usuário, e que mudar o progresso não escreve em nenhuma outra tabela (Mastery/Evidence) |
+| `curriculum.ResourceStatusIntegrationTest` | status de recurso: gravação e leitura no detalhe do Topic, erros, isolamento por usuário, exclusão, e que nenhuma outra tabela é escrita |
 | `curriculum.TrackProgressIntegrationTest` | Topics concluídos e total por Learning Track, só `done`, isolado por usuário e sem Mastery na resposta, via HTTP |
 | `goals.GoalApiIntegrationTest` | seed dos Career Tracks, CRUD de Goal, validação e isolamento entre usuários, via HTTP |
 | `persistence.EvidenceSchemaIntegrationTest` | `update`, `delete` e `truncate` em `evidence` falham; excluir o usuário leva a Evidence junto; `last_evidence_id` só aceita Evidence do mesmo usuário e Skill |
@@ -266,6 +282,7 @@ Os testes que sobem o contexto Spring usam `TestcontainersConfiguration`: um Pos
 | `MasteryWriteArchitectureTest` | só `MasteryProjection` escreve `evidence` e `user_skill_mastery`; nenhum método não privado recebe um Mastery State |
 | `execution.ActivityIntegrationTest` | geração idempotente a partir dos recursos primários; `GET /api/topics/{slug}/activities` em ordem de prioridade, com o status isolado por usuário |
 | `execution.NextTopicIntegrationTest` | Topic com pré-requisito pendente não é sugerido e aparece quando ele é concluído; Inglês sugerido à parte; isolamento por usuário, via HTTP |
+| `execution.TaskIntegrationTest` | plano por dia e por semana; Task vinculada e avulsa; concluir a Task conclui a Activity sem escrever em Mastery, Evidence ou progresso do Topic; validação e isolamento entre usuários, via HTTP |
 | `execution.StudySessionIntegrationTest` | iniciar e concluir sessões, duração calculada, conflito com sessão ativa (inclusive em requisições simultâneas) e isolamento por usuário |
 | `AxiomApplicationTests` | o contexto Spring sobe sem erro |
 | `health.HealthEndpointTest` | sobe o servidor em porta aleatória; `GET /api/health` responde 200 com `{"status":"UP"}` |

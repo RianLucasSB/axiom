@@ -1,6 +1,6 @@
 # Módulo execution
 
-Activities, Study Sessions e Routine Availability (termos em [`CONTEXT.md`](../../../../../../../CONTEXT.md), modelo lógico em [`docs/data-model-v1.md`](../../../../../../../docs/data-model-v1.md)).
+Activities, Tasks, Study Sessions e Routine Availability (termos em [`CONTEXT.md`](../../../../../../../CONTEXT.md), modelo lógico em [`docs/data-model-v1.md`](../../../../../../../docs/data-model-v1.md)).
 
 ## Activities
 
@@ -38,6 +38,34 @@ Topics sem recurso primário, como os de "entrega da fase", ficam sem Activities
 | Mastery não entra na regra nem na resposta | A sugestão depende de progresso de conteúdo (ADR-0003). |
 | `satisfiedPrerequisites`, `inProgress` e `trackKind` compõem o motivo | O backend decide; o frontend só escreve a frase. |
 | Topic sem Activities pendentes continua sugerido, com `activities` vazia | Pulá-lo travaria os Topics que dependem dele. |
+
+## Tasks
+
+Migration: `V13__tasks.sql`. Uma Task é um item do checklist de um dia (FR-08). Pode ser avulsa ou vinculada a uma Activity (`source_activity_id`). Endpoints e erros em [`backend/README.md`](../../../../../../README.md#plano-do-dia-tasks).
+
+### Decisão: concluir a Task conclui a Activity, e só isso se propaga
+
+| Ação | Efeito na Activity de origem |
+|---|---|
+| Concluir a Task | O status do usuário nela vira `DONE`, na mesma transação. Repetir a conclusão dá o mesmo resultado. |
+| Reabrir a Task (`PENDING`) | Nenhum: a Activity continua `DONE`. |
+| Remover a Task, concluída ou não | Nenhum. |
+| Adicionar ao dia uma Activity já `DONE` | Nenhum. A Task nasce `PENDING`, por exemplo para rever o conteúdo. |
+
+- **Por que reabrir não desfaz**: a mesma Activity pode estar em vários dias e pode ser concluída fora do plano. A Task não sabe se foi ela que a concluiu, e desfazer apagaria progresso registrado por outro caminho. O custo: quem marca uma Task por engano precisa reabrir também a Activity, o que só será possível com a AXI-42.
+- **O contrário não acontece**: mudar o status da Activity não altera as Tasks dela.
+- **Um lugar só grava o status da Activity**: `ActivityRepository.saveStatus`. A AXI-42 deve usar o mesmo método.
+- É progresso de conteúdo: nada aqui escreve Evidence, Mastery ou o progresso do Topic (ADR-0003).
+
+### Outras decisões
+
+| Escolha | Motivo |
+|---|---|
+| Uma Activity com Task não pode ser excluída (chave estrangeira sem ação) | É a [regra das tabelas que apontam para `activities`](../curriculum/README.md#o-que-a-exclusão-faz). Excluir o Topic dela responde 409 `in_use`, e a Task fica intacta. Para excluir, remova antes as Tasks, de todos os usuários. |
+| O título é copiado da Activity na criação, ou é o que o usuário enviar | O plano guarda o que foi planejado, mesmo que o currículo mude depois. Um título próprio serve para dividir uma Activity longa entre dias. |
+| Cada Activity entra uma vez por dia (`unique`) | Evita duplicata por clique repetido. Em outro dia ela pode entrar de novo. Tasks avulsas podem se repetir. |
+| O cliente sempre envia a data | O dia é o do calendário do usuário; o servidor não precisa adivinhar o "hoje" dele. |
+| A semana vai de segunda a domingo | Padrão ISO 8601. |
 
 ## Study Sessions
 
