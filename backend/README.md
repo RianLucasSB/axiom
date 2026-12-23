@@ -102,11 +102,13 @@ src/main/java/com/axiom/
   knowledge/              Study Notes
 ```
 
+O módulo `curriculum` tem [README próprio](src/main/java/com/axiom/curriculum/README.md), com o desenho físico das tabelas e a decisão de manter o currículo compartilhado entre usuários.
+
 Os termos seguem o glossário em [`CONTEXT.md`](../CONTEXT.md).
 
 Cada pacote de topo é um módulo de domínio. **Um módulo não importa classes de outro módulo.** Assim, uma extração futura para um serviço separado continua possível (ADR-0001). A regra é verificada pelo `ModuleBoundariesTest` (ArchUnit) e roda junto com `./gradlew test`. Ao criar um módulo novo, adicione-o à lista `MODULES` desse teste.
 
-Por enquanto só `identity` tem código; os demais módulos contêm apenas `package-info.java` e são fronteiras prontas para recebê-lo.
+Os módulos que só contêm `package-info.java` são fronteiras prontas para receber código.
 
 ## Testes
 
@@ -117,6 +119,7 @@ Os testes que sobem o contexto Spring usam `TestcontainersConfiguration`: um Pos
 | `persistence.FlywayBaselineIntegrationTest` | roda contra Postgres real; a baseline está em `flyway_schema_history` |
 | `identity.PasswordLoginIntegrationTest` | login, `/api/me`, logout, CSRF, limite de tentativas, expiração, reset de senha e ausência de credenciais nos logs |
 | `identity.GoogleLoginIntegrationTest` | login com Google contra um provedor OIDC local (`FakeGoogle`); não substitui a verificação manual com o Google real |
+| `curriculum.CurriculumSchemaIntegrationTest` | entidades do currículo gravam e leem; slugs únicos, FKs e checks são impostos pelo banco |
 | `AxiomApplicationTests` | o contexto Spring sobe sem erro |
 | `health.HealthEndpointTest` | sobe o servidor em porta aleatória; `GET /api/health` responde 200 com `{"status":"UP"}` |
 | `ModuleBoundariesTest` | nenhum módulo de domínio depende de outro |
