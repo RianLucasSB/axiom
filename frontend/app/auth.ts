@@ -6,6 +6,8 @@ export type CurrentUser = {
   name: string;
   authMethods: string[];
   timezone: string;
+  /** Ainda não tem nenhuma Evidence: precisa passar pelo onboarding antes do resto do app. */
+  onboardingRequired: boolean;
 };
 
 export type AuthError =

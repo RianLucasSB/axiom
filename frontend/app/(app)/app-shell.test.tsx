@@ -20,6 +20,7 @@ const user = {
   name: "Ada",
   authMethods: ["password"],
   timezone: "UTC",
+  onboardingRequired: false,
 };
 
 const shell = (
@@ -55,6 +56,76 @@ describe("menu", () => {
       .getAllByRole("link")
       .filter((link) => link.getAttribute("aria-current") === "page");
     expect(current.map((link) => link.textContent)).toEqual([label]);
+  });
+});
+
+describe("onboarding", () => {
+  const newUser = { ...user, onboardingRequired: true };
+  const at = (pathname: string) => {
+    navigation.pathname = pathname;
+    // Elemento novo: com o mesmo, o React não renderiza de novo.
+    return (
+      <AppShell>
+        <p>conteúdo</p>
+      </AppShell>
+    );
+  };
+
+  it.each(["/dashboard", "/roadmap", "/topics/x", "/session/1", "/goals", "/onboarding-falso"])(
+    "usuário novo em %s vai para o onboarding sem ver o conteúdo",
+    async (pathname) => {
+      vi.mocked(fetchCurrentUser).mockResolvedValue(newUser);
+      render(at(pathname));
+      await waitFor(() => expect(navigation.router.replace).toHaveBeenCalledWith("/onboarding"));
+      expect(contentVisible()).toBe(false);
+    },
+  );
+
+  it.each(["/onboarding", "/onboarding/goals"])(
+    "em %s, usuário novo vê a página sem menu, sem novo redirecionamento, e pode sair",
+    async (pathname) => {
+      vi.mocked(fetchCurrentUser).mockResolvedValue(newUser);
+      render(at(pathname));
+      await waitFor(() => expect(contentVisible()).toBe(true));
+      expect(screen.queryByRole("navigation")).toBeNull();
+      expect(navigation.router.replace).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByRole("button", { name: "Sair" }));
+      await waitFor(() => expect(navigation.router.replace).toHaveBeenCalledWith("/login"));
+    },
+  );
+
+  it.each(["/dashboard", "/onboarding"])(
+    "usuário com Evidence acessa %s normalmente",
+    async (pathname) => {
+      render(at(pathname));
+      await waitFor(() => expect(contentVisible()).toBe(true));
+      expect(screen.getByRole("navigation")).toBeTruthy();
+      expect(navigation.router.replace).not.toHaveBeenCalled();
+    },
+  );
+
+  it("quem acaba de concluir o onboarding entra no app sem ser mandado de volta", async () => {
+    vi.mocked(fetchCurrentUser).mockResolvedValue(newUser);
+    const { rerender } = render(at("/onboarding"));
+    await waitFor(() => expect(contentVisible()).toBe(true));
+
+    vi.mocked(fetchCurrentUser).mockResolvedValue(user);
+    rerender(at("/dashboard"));
+    expect(contentVisible()).toBe(false);
+    await waitFor(() => expect(contentVisible()).toBe(true));
+    expect(navigation.router.replace).not.toHaveBeenCalled();
+  });
+
+  it("falha ao verificar fora do onboarding mostra erro, não espera sem fim", async () => {
+    vi.mocked(fetchCurrentUser).mockResolvedValue(newUser);
+    const { rerender } = render(at("/onboarding"));
+    await waitFor(() => expect(contentVisible()).toBe(true));
+
+    vi.mocked(fetchCurrentUser).mockRejectedValue(new Error("HTTP 500"));
+    rerender(at("/dashboard"));
+    expect((await screen.findByRole("alert")).textContent).toContain("verificar a sessão");
+    expect(contentVisible()).toBe(false);
   });
 });
 
