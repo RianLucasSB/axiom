@@ -185,7 +185,7 @@ src/main/java/com/axiom/
   knowledge/              Study Notes
 ```
 
-O módulo `curriculum` tem [README próprio](src/main/java/com/axiom/curriculum/README.md), com o desenho físico das tabelas e a decisão de manter o currículo compartilhado entre usuários.
+O módulo `curriculum` tem [README próprio](src/main/java/com/axiom/curriculum/README.md), com o desenho físico das tabelas e a decisão de manter o currículo compartilhado entre usuários. O módulo `execution` também tem [README](src/main/java/com/axiom/execution/README.md), com a geração das Activities e a separação entre definição compartilhada e status do usuário.
 
 Os termos seguem o glossário em [`CONTEXT.md`](../CONTEXT.md).
 
@@ -210,6 +210,7 @@ Os testes que sobem o contexto Spring usam `TestcontainersConfiguration`: um Pos
 | `curriculum.TopicProgressIntegrationTest` | transições de status e timestamps, erros, isolamento por usuário, e que mudar o progresso não escreve em nenhuma outra tabela (Mastery/Evidence) |
 | `goals.GoalApiIntegrationTest` | seed dos Career Tracks, CRUD de Goal, validação e isolamento entre usuários, via HTTP |
 | `persistence.EvidenceSchemaIntegrationTest` | `update`, `delete` e `truncate` em `evidence` falham; excluir o usuário leva a Evidence junto; `last_evidence_id` só aceita Evidence do mesmo usuário e Skill |
+| `execution.ActivityIntegrationTest` | geração idempotente a partir dos recursos primários; `GET /api/topics/{slug}/activities` em ordem de prioridade, com o status isolado por usuário |
 | `AxiomApplicationTests` | o contexto Spring sobe sem erro |
 | `health.HealthEndpointTest` | sobe o servidor em porta aleatória; `GET /api/health` responde 200 com `{"status":"UP"}` |
 | `ModuleBoundariesTest` | nenhum módulo de domínio depende de outro |
