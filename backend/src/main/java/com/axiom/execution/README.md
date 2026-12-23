@@ -23,6 +23,6 @@ A aplicação gera uma Activity por Learning Resource `PRIMARY`, sempre que sobe
 | Duração = `estimated_hours` do Topic dividido igualmente entre os recursos primários | Os recursos não têm duração própria. É uma estimativa. |
 | Prioridade `HIGH`; desempate pela ordem do recurso | Todas vêm de recursos primários. `MEDIUM` e `LOW` ficam para Activities de outras origens. |
 | `learning_resource_id` único | Repetir a geração atualiza a linha em vez de duplicar, e o id (e o status dos usuários) se mantém. |
-| Nunca apaga | Um recurso que deixa de ser primário mantém a Activity já gerada, porque pode haver status de usuários nela. |
+| A geração nunca apaga | Um recurso que deixa de ser primário mantém a Activity já gerada, porque pode haver status de usuários nela. Só a [exclusão de um Topic sem uso](../curriculum/README.md#o-que-a-exclusão-faz) apaga as Activities geradas dele. |
 
 Topics sem recurso primário, como os de "entrega da fase", ficam sem Activities.

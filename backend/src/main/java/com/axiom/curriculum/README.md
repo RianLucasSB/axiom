@@ -60,6 +60,30 @@ Sem linha na tabela, o Topic está `not_started`. O banco recusa timestamps que 
 
 **Progresso não é Mastery** (ADR-0003): esta escrita só altera `user_topic_progress`. O `TopicProgressIntegrationTest` registra toda tabela escrita durante a requisição e falha se aparecer outra, inclusive tabelas criadas no futuro.
 
+## Edição manual
+
+`CurriculumEditController` → `CurriculumEditor`. Endpoints e erros em [`backend/README.md`](../../../../../../README.md#editar-o-currículo).
+
+- **Quem pode editar**: no V1, qualquer usuário com sessão. A mudança vale para todos, porque o currículo é compartilhado.
+- **O slug não muda**: ele casa a linha com os YAMLs e vai em URLs. Mudar de pai ou de ordem também não é oferecido.
+- **A reimportação vence**: ela sobrescreve as edições das linhas que estão nos YAMLs e recria as que foram excluídas. Para uma mudança definitiva nelas, edite o YAML.
+
+### O que a exclusão faz
+
+Quem decide se um item está em uso são as chaves estrangeiras, não consultas prévias. Assim a regra vale também para tabelas criadas depois, e a operação inteira é desfeita quando uma delas recusa.
+
+| Ao excluir um Topic | O que acontece |
+|---|---|
+| Outro Topic o tem como pré-requisito | 409 com a lista dos dependentes |
+| Progresso, status de Activity ou qualquer outra linha que aponte para o Topic, seus recursos ou suas Activities, de qualquer usuário | 409. Um progresso que voltou para `not_started` ainda é uma linha, e também bloqueia. |
+| Objetivos, recursos e os pré-requisitos que o próprio Topic declara | excluídos junto: são a definição dele |
+| Activities geradas dos recursos dele | excluídas junto: são derivadas, e a geração as recria se o Topic voltar |
+| Activities sem recurso de origem | 409: não vieram do currículo |
+
+Skill com Modules ou com Evidence, e Module com Topics, também respondem 409.
+
+**Para uma tabela nova que aponte para o currículo ou para `activities`**: não use `on delete cascade` nem `set null` nessa chave, porque a exclusão apagaria ou soltaria dados do usuário em vez de falhar. O `CurriculumEditIntegrationTest` verifica isso.
+
 ## Leitura
 
 `CurriculumReadController` → `CurriculumReader`, só com `select`. Todo item do currículo traz `id` e `slug`.
