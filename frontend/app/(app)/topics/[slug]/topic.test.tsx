@@ -33,11 +33,16 @@ const topic: Topic = {
 
 const fetchMock = vi.fn<typeof fetch>();
 const json = (body: object, status = 200) => new Response(JSON.stringify(body), { status });
+/** As notas têm requisição e testes próprios (components/study-notes). */
+const serve = (body: Topic) =>
+  fetchMock.mockImplementation(async (path) =>
+    json(String(path).startsWith("/api/notes") ? [] : body),
+  );
 
 beforeEach(() => {
   document.cookie = "XSRF-TOKEN=token";
   vi.stubGlobal("fetch", fetchMock);
-  fetchMock.mockImplementation(async () => json(topic));
+  serve(topic);
 });
 
 afterEach(() => {
@@ -72,9 +77,7 @@ describe("leitura", () => {
   });
 
   it("listas vazias avisam que estão vazias", async () => {
-    fetchMock.mockResolvedValue(
-      json({ ...topic, prerequisites: [], learningObjectives: [], learningResources: [] }),
-    );
+    serve({ ...topic, prerequisites: [], learningObjectives: [], learningResources: [] });
     render(<TopicDetail slug="neural-networks" />);
     expect(await screen.findByText("Este Topic não tem pré-requisitos.")).toBeTruthy();
     expect(screen.getByText("Este Topic ainda não tem objetivos.")).toBeTruthy();

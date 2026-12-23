@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { fetchTopic, type Topic } from "./topic-api";
 import { TopicHeader } from "./topic-header";
 import { TopicNotFound } from "./topic-not-found";
+import { TopicNotes } from "./topic-notes";
 import { TopicObjectives } from "./topic-objectives";
 import { TopicPrerequisites } from "./topic-prerequisites";
 import { TopicProgressSection } from "./topic-progress";
@@ -75,6 +76,7 @@ export function TopicDetail({ slug }: { slug: string }) {
       />
       <TopicObjectives objectives={topic.learningObjectives} />
       <TopicResources resources={topic.learningResources} />
+      <TopicNotes topicSlug={topic.slug} />
     </article>
   );
 }
