@@ -4,13 +4,15 @@ Hierarquia do currículo: **Learning Track → Skill → Module → Topic** (ter
 
 ## Decisão: o currículo é compartilhado, não escopado por usuário
 
-As tabelas `learning_tracks`, `skills`, `modules` e `topics` **não têm `user_id`**. Existe uma única definição de currículo, igual para todos os usuários e reimportável a partir de `curriculum/*/topics.yaml`.
+As tabelas `learning_tracks`, `skills`, `modules`, `topics`, `topic_prerequisites`, `learning_objectives` e `learning_resources` **não têm `user_id`**. Existe uma única definição de currículo, igual para todos os usuários e reimportável a partir de `curriculum/*/topics.yaml`.
 
 - **Por quê:** o currículo é estrutura, não estado do usuário. Copiá-lo por usuário duplicaria linhas e obrigaria cada reimportação a atualizar todas as cópias.
 - **A regra "dados sempre isolados por usuário" continua valendo** para o estado do usuário (`UserTopicProgress`, `UserResourceStatus`, `Evidence`, `UserSkillMastery`...). Ele fica em tabelas próprias, com `user_id` e uma referência ao Topic ou à Skill.
-- Nenhuma coluna de progresso ou de Mastery entra nestas quatro tabelas (ADR-0003).
+- Nenhuma coluna de progresso ou de Mastery entra nestas tabelas (ADR-0003). O `status` dos recursos nos YAMLs é estado do usuário (`UserResourceStatus`), não coluna de `learning_resources`.
 
 ## Desenho físico
+
+### Hierarquia
 
 Migration: `V3__curriculum_hierarchy.sql`.
 
@@ -26,3 +28,17 @@ Migration: `V3__curriculum_hierarchy.sql`.
 | `estimated_hours integer`, maior que zero | Todas as estimativas dos YAMLs são horas inteiras. |
 
 As entidades são records do Spring Data JDBC que guardam o id do pai, sem navegação entre objetos.
+
+### Detalhes do Topic
+
+Migration: `V4__topic_prerequisites_objectives_resources.sql`. Valem as mesmas escolhas da hierarquia (ids, `sort_order`, FKs sem cascade, enums como `text` + `check` em maiúsculas), mais estas:
+
+| Escolha | Motivo |
+|---|---|
+| `topic_prerequisites` com chave primária `(topic_id, prerequisite_topic_id)`, sem `id` | A linha é só o par. A chave impede duplicatas. |
+| `check (topic_id <> prerequisite_topic_id)` | Um Topic não é pré-requisito de si mesmo. Ciclos entre dois ou mais Topics **não** são barrados pelo banco: um `check` só enxerga a própria linha. |
+| Índice em `prerequisite_topic_id` | Atende "quem depende de X", usado ao excluir um Topic. |
+| `type`: `COURSE`, `BOOK`, `VIDEO`, `ARTICLE`, `DOCS`, `PRACTICE`; `priority`: `PRIMARY`, `COMPLEMENTARY`, `PRACTICE` | São os valores do formato em [`curriculum/README.md`](../../../../../../../curriculum/README.md). |
+| `url` opcional, mas nunca vazia | Alguns recursos dos YAMLs não têm link (`url: ""`). O importador grava `null`. |
+
+`TopicPrerequisiteRepository` só adiciona, remove e consulta: não há o que atualizar em uma linha que é só a chave.
