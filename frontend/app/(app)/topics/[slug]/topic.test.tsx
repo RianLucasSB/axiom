@@ -5,6 +5,9 @@ import type { Activity } from "./activity-api";
 import type { Topic } from "./topic-api";
 import { TopicDetail } from "./topic-detail";
 
+const router = vi.hoisted(() => ({ push: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
+
 const topic: Topic = {
   id: 1,
   slug: "neural-networks",
@@ -64,6 +67,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   fetchMock.mockReset();
+  router.push.mockReset();
   vi.unstubAllGlobals();
 });
 
@@ -256,6 +260,73 @@ describe("Activities", () => {
     releaseTopic();
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(screen.getByRole("status").textContent).toContain("Concluído");
+  });
+});
+
+describe("iniciar Study Session", () => {
+  /** Respostas da API de sessões; o resto da página responde como sempre. */
+  function mockSessions(start: () => Response, active = () => new Response(null, { status: 204 })) {
+    fetchMock.mockImplementation(async (path) => {
+      if (path === "/api/sessions") return start();
+      if (path === "/api/sessions/active") return active();
+      return json(String(path).endsWith("/activities") ? activities : topic);
+    });
+  }
+  const posts = () => fetchMock.mock.calls.filter(([, init]) => init?.method === "POST");
+  const fromTopic = "Iniciar Study Session neste Topic";
+  const fromActivity = "Iniciar Study Session: Rodar o notebook";
+
+  it.each([
+    ["do Topic", fromTopic, { topicSlug: "neural-networks" }],
+    ["da Activity", fromActivity, { activityId: 8 }],
+  ])("a partir %s cria a sessão e abre o cronômetro", async (_, name, body) => {
+    mockSessions(() => json({ id: "nova" }, 201));
+    render(<TopicDetail slug="neural-networks" />);
+    fireEvent.click(await screen.findByRole("button", { name }));
+    await waitFor(() => expect(router.push).toHaveBeenCalledExactlyOnceWith("/session/nova"));
+    // A única escrita é a sessão: o status da Activity e do Topic não muda.
+    expect(posts()).toHaveLength(1);
+    expect(posts()[0]).toMatchObject(["/api/sessions", { body: JSON.stringify(body) }]);
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === "PUT")).toBe(false);
+  });
+
+  it("com sessão ativa, leva a ela em vez de mostrar erro", async () => {
+    mockSessions(
+      () => json({ error: "session_already_in_progress" }, 409),
+      () => json({ id: "ativa" }),
+    );
+    render(<TopicDetail slug="neural-networks" />);
+    fireEvent.click(await screen.findByRole("button", { name: fromActivity }));
+    await waitFor(() => expect(router.push).toHaveBeenCalledExactlyOnceWith("/session/ativa"));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("não envia de novo enquanto a sessão está sendo criada", async () => {
+    let answer: (response: Response) => void = () => {};
+    mockSessions(() => json({}));
+    render(<TopicDetail slug="neural-networks" />);
+    await screen.findByRole("button", { name: fromActivity });
+    fetchMock.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
+    fireEvent.click(button(fromTopic));
+    await waitFor(() => expect(button(fromTopic).disabled).toBe(true));
+    answer(json({ id: "nova" }, 201));
+    await waitFor(() => expect(button(fromTopic).disabled).toBe(false));
+    expect(router.push).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    [500, "Tente de novo"],
+    [401, "não está mais conectado"],
+    [400, "não existe mais"],
+    // A sessão ativa terminou entre o conflito e a busca por ela.
+    [409, "Tente de novo"],
+  ])("HTTP %i avisa e continua na página", async (status, message) => {
+    mockSessions(() => json({}, status));
+    render(<TopicDetail slug="neural-networks" />);
+    fireEvent.click(await screen.findByRole("button", { name: fromTopic }));
+    expect((await screen.findByRole("alert")).textContent).toContain(message);
+    expect(button(fromTopic).disabled).toBe(false);
+    expect(router.push).not.toHaveBeenCalled();
   });
 });
 

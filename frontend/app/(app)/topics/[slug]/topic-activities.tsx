@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { StartSession } from "../../session/start-session";
 import {
   fetchActivities,
   saveActivityStatus,
@@ -107,7 +108,8 @@ function ActivityList({ activities, onSaved }: ListProps) {
       </ul>
       <p className={styles.muted}>
         Começar uma Activity deixa o Topic em andamento. Concluir todas não conclui o Topic, nem
-        altera o Mastery da Skill.
+        altera o Mastery da Skill. A Study Session só registra tempo de estudo: iniciar uma não muda
+        o status da Activity nem do Topic.
       </p>
     </>
   );
@@ -129,7 +131,7 @@ function ActivityItem({ activity, onSaved }: { activity: Activity } & Pick<ListP
   }
 
   return (
-    <li>
+    <li className={styles.activityItem}>
       <label className={styles.activity}>
         <input
           type="checkbox"
@@ -148,6 +150,9 @@ function ActivityItem({ activity, onSaved }: { activity: Activity } & Pick<ListP
           {ACTIVITY_ERROR_MESSAGES[error]}
         </p>
       )}
+      <StartSession origin={{ activityId: id }} label={`Iniciar Study Session: ${title}`}>
+        Iniciar Study Session
+      </StartSession>
     </li>
   );
 }
