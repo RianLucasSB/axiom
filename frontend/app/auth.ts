@@ -1,3 +1,5 @@
+import { send } from "./api";
+
 export type CurrentUser = {
   id: string;
   email: string;
@@ -50,13 +52,13 @@ export function linkGoogle(password: string): Promise<AuthResult> {
 }
 
 export async function logout(): Promise<void> {
-  const response = await post("/api/auth/logout");
+  const response = await send("POST", "/api/auth/logout");
   if (!response.ok) throw new Error(`/api/auth/logout respondeu HTTP ${response.status}`);
 }
 
 async function authenticate(path: string, body: object): Promise<AuthResult> {
   try {
-    const response = await post(path, body);
+    const response = await send("POST", path, body);
     const data: unknown = await response.json();
     if (response.ok) return { kind: "ok", user: data as CurrentUser };
     const code = (data as { error?: string }).error ?? "";
@@ -65,19 +67,4 @@ async function authenticate(path: string, body: object): Promise<AuthResult> {
     // rede fora do ar ou resposta que não é JSON: cai no erro abaixo
   }
   return { kind: "error", error: "unavailable" };
-}
-
-async function post(path: string, body?: object): Promise<Response> {
-  // O backend exige o cookie XSRF-TOKEN repetido em um header (proteção CSRF).
-  // Qualquer GET na API devolve esse cookie.
-  if (!csrfToken()) await fetch("/api/auth/methods", { cache: "no-store" });
-  return fetch(path, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "X-XSRF-TOKEN": csrfToken() },
-    body: body && JSON.stringify(body),
-  });
-}
-
-function csrfToken(): string {
-  return document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/)?.[1] ?? "";
 }
