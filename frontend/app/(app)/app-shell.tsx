@@ -6,13 +6,13 @@ import { useEffect, useState, type ReactNode } from "react";
 import { fetchCurrentUser, logout, type CurrentUser } from "../auth";
 import styles from "./app-shell.module.css";
 
-// Topic Detail e Study Session dependem de um item. Enquanto o Roadmap e o
-// Dashboard não levam até eles, o menu aponta para um exemplo.
+// Topic Detail depende de um item, e o menu aponta para um exemplo. /session leva à
+// sessão em andamento ou pausada, se houver.
 const MENU = [
   { label: "Dashboard", section: "/dashboard", href: "/dashboard" },
   { label: "Roadmap", section: "/roadmap", href: "/roadmap" },
   { label: "Topic Detail", section: "/topics", href: "/topics/neural-networks-foundations" },
-  { label: "Study Session", section: "/session", href: "/session/exemplo" },
+  { label: "Study Session", section: "/session", href: "/session" },
   { label: "Goals", section: "/goals", href: "/goals" },
 ] as const;
 

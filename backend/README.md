@@ -152,6 +152,8 @@ Os 409 trazem também `message`, com a explicação. As regras de exclusão est�
 | Endpoint | O que faz |
 |---|---|
 | `POST /api/sessions` | inicia → 201 com a sessão `in_progress`; 409 `session_already_in_progress` se já houver uma em andamento ou pausada |
+| `GET /api/sessions/active` | a sessão em andamento ou pausada; 204 se não houver |
+| `GET /api/sessions/{id}` | lê a sessão em qualquer estado; 404 `not_found` |
 | `POST /api/sessions/{id}/pause` | pausa → 200; 409 `session_not_in_progress`; 404 `not_found` |
 | `POST /api/sessions/{id}/resume` | retoma → 200; 409 `session_not_paused`; 404 `not_found` |
 | `POST /api/sessions/{id}/finish` | conclui, mesmo pausada → 200 com `endedAt` e `actualDurationMinutes`; 409 `session_not_in_progress`; 404 `not_found` |
@@ -282,7 +284,7 @@ Os testes que sobem o contexto Spring usam `TestcontainersConfiguration`: um Pos
 | `MasteryWriteArchitectureTest` | só `MasteryProjection` escreve `evidence` e `user_skill_mastery`; nenhum método não privado recebe um Mastery State |
 | `execution.ActivityIntegrationTest` | geração idempotente a partir dos recursos primários; `GET /api/topics/{slug}/activities` em ordem de prioridade, com o status isolado por usuário |
 | `execution.TaskIntegrationTest` | plano por dia e por semana; Task vinculada e avulsa; concluir a Task conclui a Activity sem escrever em Mastery, Evidence ou progresso do Topic; validação e isolamento entre usuários, via HTTP |
-| `execution.StudySessionIntegrationTest` | iniciar, pausar, retomar e concluir sessões, duração sem as pausas com relógio controlado, conflito com sessão ativa (inclusive em requisições simultâneas) e isolamento por usuário |
+| `execution.StudySessionIntegrationTest` | iniciar, pausar, retomar, concluir e ler sessões (por id e a ativa), duração sem as pausas com relógio controlado, conflito com sessão ativa (inclusive em requisições simultâneas) e isolamento por usuário |
 | `AxiomApplicationTests` | o contexto Spring sobe sem erro |
 | `health.HealthEndpointTest` | sobe o servidor em porta aleatória; `GET /api/health` responde 200 com `{"status":"UP"}` |
 | `ModuleBoundariesTest` | nenhum módulo de domínio depende de outro |

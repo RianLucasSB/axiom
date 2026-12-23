@@ -23,7 +23,9 @@ class StudySessionRepository {
             "floor(extract(epoch from greatest(:now, running_since) - running_since) * 1000)::bigint";
 
     private static final String COLUMNS = """
-            id, status, (select slug from topics where topics.id = topic_id) as topic_slug, activity_id,
+            id, status, (select slug from topics where topics.id = topic_id) as topic_slug,
+            (select title from topics where topics.id = topic_id) as topic_title, activity_id,
+            (select title from activities where activities.id = activity_id) as activity_title,
             planned_duration_minutes, actual_duration_minutes, started_at, ended_at,
             (accumulated_ms + coalesce(""" + OPEN_INTERVAL_MS + """
             , 0)) / 1000 as elapsed_seconds, :now as server_time""";
@@ -34,6 +36,20 @@ class StudySessionRepository {
     StudySessionRepository(UserScopedJdbc jdbc, Clock clock) {
         this.jdbc = jdbc;
         this.clock = clock;
+    }
+
+    /** Empty when the session does not exist or belongs to someone else. */
+    Optional<StudySession> find(UUID id) {
+        return sql("select " + COLUMNS + " from study_sessions where id = :id and user_id = :currentUserId")
+                .param("id", id).query(StudySessionRepository::map).optional();
+    }
+
+    /** The session in progress or paused: the unique index allows at most one. */
+    Optional<StudySession> findActive() {
+        return sql("select " + COLUMNS + """
+                         from study_sessions
+                        where user_id = :currentUserId and status in ('IN_PROGRESS', 'PAUSED')""")
+                .query(StudySessionRepository::map).optional();
     }
 
     /**
@@ -107,7 +123,8 @@ class StudySessionRepository {
 
     private static StudySession map(ResultSet rs, int row) throws SQLException {
         return new StudySession(rs.getObject("id", UUID.class), StudySessionStatus.valueOf(rs.getString("status")),
-                rs.getString("topic_slug"), rs.getObject("activity_id", Long.class),
+                rs.getString("topic_slug"), rs.getString("topic_title"), rs.getObject("activity_id", Long.class),
+                rs.getString("activity_title"),
                 rs.getObject("planned_duration_minutes", Integer.class),
                 rs.getObject("actual_duration_minutes", Integer.class), instant(rs, "started_at"),
                 instant(rs, "ended_at"), rs.getLong("elapsed_seconds"), instant(rs, "server_time"));
