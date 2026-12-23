@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import styles from "./dashboard.module.css";
+import { NextTopicsCard } from "./next-topics-card";
 import { TrackProgressCard } from "./track-progress-card";
 
 export const metadata: Metadata = { title: "Dashboard — Axiom" };
@@ -10,6 +11,7 @@ export default function DashboardPage() {
     <>
       <h1>Dashboard</h1>
       <div className={styles.cards}>
+        <NextTopicsCard />
         <TrackProgressCard />
       </div>
     </>
