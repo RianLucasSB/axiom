@@ -88,10 +88,11 @@ function reason({ trackKind, inProgress, satisfiedPrerequisites }: NextTopic): s
   const scope = trackKind === "ENGLISH" ? "do Inglês" : "das trilhas técnicas";
   const started = inProgress ? "Você já começou este Topic. " : "";
   const first = `${started}É o primeiro Topic disponível ${scope}`;
-  if (satisfiedPrerequisites.length === 0) return `${first}: não tem pré-requisitos.`;
+  if (satisfiedPrerequisites.length === 0) return `${first} e não tem pré-requisitos.`;
   const done =
-    satisfiedPrerequisites.length === 1 ? "pré-requisito concluído" : "pré-requisitos concluídos";
-  return `${first}: ${done} (${satisfiedPrerequisites.join(", ")}).`;
+    satisfiedPrerequisites.length === 1 ? "o pré-requisito concluído" : "os pré-requisitos concluídos";
+  const titles = satisfiedPrerequisites.map((title) => `“${title}”`).join(", ");
+  return `${first} com ${done}: ${titles}.`;
 }
 
 function formatDuration(minutes: number): string {

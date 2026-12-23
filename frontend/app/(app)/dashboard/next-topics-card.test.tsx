@@ -32,18 +32,18 @@ it("mostra o Topic com link e as Activities com a duração", async () => {
 });
 
 it.each([
-  [{}, "É o primeiro Topic disponível das trilhas técnicas: não tem pré-requisitos."],
+  [{}, "É o primeiro Topic disponível das trilhas técnicas e não tem pré-requisitos."],
   [
     { satisfiedPrerequisites: ["Python"] },
-    "É o primeiro Topic disponível das trilhas técnicas: pré-requisito concluído (Python).",
+    "É o primeiro Topic disponível das trilhas técnicas com o pré-requisito concluído: “Python”.",
   ],
   [
     { satisfiedPrerequisites: ["Python", "ML"], inProgress: true },
-    "Você já começou este Topic. É o primeiro Topic disponível das trilhas técnicas: pré-requisitos concluídos (Python, ML).",
+    "Você já começou este Topic. É o primeiro Topic disponível das trilhas técnicas com os pré-requisitos concluídos: “Python”, “ML”.",
   ],
   [
     { trackKind: "ENGLISH" as const },
-    "É o primeiro Topic disponível do Inglês: não tem pré-requisitos.",
+    "É o primeiro Topic disponível do Inglês e não tem pré-requisitos.",
   ],
 ])("explica a sugestão (%#)", async (values, expected) => {
   vi.mocked(fetchNextTopics).mockResolvedValue([topic(values)]);

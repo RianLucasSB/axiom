@@ -16,6 +16,10 @@ export type NextTopic = {
 /** No máximo um Topic das trilhas técnicas e um do Inglês. Lança em qualquer falha. */
 export async function fetchNextTopics(signal?: AbortSignal): Promise<NextTopic[]> {
   const response = await fetch("/api/activities/next", { cache: "no-store", signal });
-  if (!response.ok) throw new Error(`/api/activities/next respondeu HTTP ${response.status}`);
+  if (!response.ok) {
+    // Sem ler o corpo, o navegador mantém a requisição aberta mesmo depois da resposta.
+    await response.text();
+    throw new Error(`/api/activities/next respondeu HTTP ${response.status}`);
+  }
   return ((await response.json()) as { topics: NextTopic[] }).topics;
 }
