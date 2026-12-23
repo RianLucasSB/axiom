@@ -372,10 +372,14 @@ class StudySessionIntegrationTest {
         }
     }
 
-    /** Stands still until told to advance. */
+    /** Stands still until told to move. */
     static class MutableClock extends Clock {
 
         private volatile Instant now = Instant.parse("2026-01-05T12:00:00.123Z");
+
+        void set(Instant instant) {
+            now = instant;
+        }
 
         void advance(Duration duration) {
             now = now.plus(duration);
