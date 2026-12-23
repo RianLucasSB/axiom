@@ -10,7 +10,7 @@ import {
 import {
   saveResourceStatus,
   type LearningResource,
-  type SaveError,
+  type ProgressError,
   type TopicStatus,
 } from "./topic-api";
 import styles from "./topic.module.css";
@@ -74,7 +74,7 @@ function ResourceStatus({
   // A escolha ainda não confirmada. `status` só muda com a resposta da API, então
   // descartar a escolha é o rollback.
   const [choice, setChoice] = useState<TopicStatus | null>(null);
-  const [error, setError] = useState<SaveError | null>(null);
+  const [error, setError] = useState<ProgressError | null>(null);
   const latest = useRef<TopicStatus>(status);
   const saving = useRef(false);
 
@@ -90,7 +90,7 @@ function ResourceStatus({
 
     saving.current = true;
     let sent: TopicStatus;
-    let failure: SaveError | null;
+    let failure: ProgressError | null;
     do {
       sent = latest.current;
       const result = await saveResourceStatus(id, sent);

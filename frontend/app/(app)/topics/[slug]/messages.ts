@@ -1,8 +1,8 @@
 import type {
   Difficulty,
+  ProgressError,
   ResourcePriority,
   ResourceType,
-  SaveError,
   TopicStatus,
 } from "./topic-api";
 
@@ -33,14 +33,20 @@ export const RESOURCE_PRIORITY_LABELS: Record<ResourcePriority, string> = {
   PRACTICE: "Para praticar",
 };
 
-export const PROGRESS_ERROR_MESSAGES: Record<SaveError, string> = {
+export const PROGRESS_ERROR_MESSAGES: Record<ProgressError, string> = {
   unauthenticated: "Sua sessão terminou. Entre de novo para continuar.",
   not_found: "Este Topic não existe mais.",
   unavailable: "Não foi possível salvar o progresso agora. Tente de novo.",
 };
 
-export const RESOURCE_STATUS_ERROR_MESSAGES: Record<SaveError, string> = {
+export const RESOURCE_STATUS_ERROR_MESSAGES: Record<ProgressError, string> = {
   unauthenticated: "Sua sessão terminou. Entre de novo para continuar.",
   not_found: "Este recurso não existe mais.",
   unavailable: "Não foi possível salvar o status agora. Tente de novo.",
+};
+
+export const ACTIVITY_ERROR_MESSAGES: Record<ProgressError, string> = {
+  unauthenticated: "Sua sessão terminou. Entre de novo para continuar.",
+  not_found: "Esta Activity não existe mais.",
+  unavailable: "Não foi possível salvar a Activity agora. Tente de novo.",
 };

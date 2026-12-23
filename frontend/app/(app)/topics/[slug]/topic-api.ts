@@ -19,7 +19,10 @@ export type LearningResource = {
   status: TopicStatus;
 };
 
-/** Progresso de conteúdo do usuário no Topic. Não é Mastery (ADR-0003). */
+/**
+ * Progresso de conteúdo do usuário no Topic. Não é Mastery (ADR-0003).
+ * Em andamento só por causa das Activities, vem sem `startedAt`.
+ */
 export type TopicProgress = {
   status: TopicStatus;
   startedAt: string | null;
@@ -38,9 +41,9 @@ export type Topic = CurriculumRef & {
   progress: TopicProgress;
 };
 
-export type SaveError = "unauthenticated" | "not_found" | "unavailable";
+export type ProgressError = "unauthenticated" | "not_found" | "unavailable";
 
-export type SaveResult<T> = { kind: "ok"; saved: T } | { kind: "error"; error: SaveError };
+export type SaveResult<T> = { kind: "ok"; saved: T } | { kind: "error"; error: ProgressError };
 
 /** O Topic, ou null se ele não existe. Lança em qualquer outra falha. */
 export async function fetchTopic(slug: string, signal?: AbortSignal): Promise<Topic | null> {

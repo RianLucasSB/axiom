@@ -4,7 +4,7 @@ import { useState } from "react";
 import { PROGRESS_ERROR_MESSAGES, STATUS_LABELS } from "./messages";
 import {
   saveTopicProgress,
-  type SaveError,
+  type ProgressError,
   type TopicProgress,
   type TopicStatus,
 } from "./topic-api";
@@ -19,7 +19,7 @@ type Props = {
 /** Progresso de conteúdo. O texto não pode sugerir que concluir o Topic altera o Mastery. */
 export function TopicProgressSection({ slug, progress, onChange }: Props) {
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<SaveError | null>(null);
+  const [error, setError] = useState<ProgressError | null>(null);
 
   async function mark(status: TopicStatus) {
     setSaving(true);

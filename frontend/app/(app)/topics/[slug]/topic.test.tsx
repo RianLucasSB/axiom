@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { Activity } from "react";
+import { Activity as ReactActivity } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Activity } from "./activity-api";
 import type { Topic } from "./topic-api";
 import { TopicDetail } from "./topic-detail";
 
@@ -41,13 +42,20 @@ const topic: Topic = {
   progress: { status: "not_started", startedAt: null, completedAt: null },
 };
 
+const activities: Activity[] = [
+  { id: 7, type: "VIDEO", title: "Assistir à série", estimatedDurationMinutes: 150, priority: "HIGH", status: "NOT_STARTED" },
+  { id: 8, type: "PRACTICE", title: "Rodar o notebook", estimatedDurationMinutes: 45, priority: "HIGH", status: "IN_PROGRESS" },
+];
+
 const fetchMock = vi.fn<typeof fetch>();
 const json = (body: object, status = 200) => new Response(JSON.stringify(body), { status });
 
 beforeEach(() => {
   document.cookie = "XSRF-TOKEN=token";
   vi.stubGlobal("fetch", fetchMock);
-  fetchMock.mockImplementation(async () => json(topic));
+  fetchMock.mockImplementation(async (path) =>
+    json(String(path).endsWith("/activities") ? activities : topic),
+  );
 });
 
 afterEach(() => {
@@ -150,6 +158,104 @@ describe("progresso", () => {
   });
 });
 
+describe("Activities", () => {
+  const checkbox = (name: RegExp) => screen.getByRole<HTMLInputElement>("checkbox", { name });
+
+  it("lista com checkbox, tipo e duração estimada", async () => {
+    render(<TopicDetail slug="neural-networks" />);
+    expect((await screen.findByRole("checkbox", { name: /Assistir à série/ })).parentElement!.textContent)
+      .toContain("Vídeo · 2 h 30 min");
+    expect(checkbox(/Rodar o notebook/).parentElement!.textContent).toContain("45 min · Em andamento");
+    expect(checkbox(/Rodar o notebook/).checked).toBe(false);
+    expect(region("Activities").getByText("0 de 2 concluídas")).toBeTruthy();
+  });
+
+  it("concluir e reabrir salvam e buscam o progresso do Topic, que vem do servidor", async () => {
+    let status = "NOT_STARTED";
+    fetchMock.mockImplementation(async (path, init) => {
+      if (init?.method === "PUT") {
+        status = (JSON.parse(String(init.body)) as { status: string }).status;
+        return json({ status });
+      }
+      if (String(path).endsWith("/activities")) return json(activities);
+      const progress = { ...topic.progress, status: status === "DONE" ? "in_progress" : "not_started" };
+      return json({ ...topic, progress });
+    });
+    render(<TopicDetail slug="neural-networks" />);
+    fireEvent.click(await screen.findByRole("checkbox", { name: /Assistir à série/ }));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Em andamento"));
+    expect(checkbox(/Assistir à série/).checked).toBe(true);
+    expect(screen.getByText("1 de 2 concluídas")).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/activities/7/status",
+      expect.objectContaining({ method: "PUT", body: '{"status":"DONE"}' }),
+    );
+
+    fireEvent.click(checkbox(/Assistir à série/));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Não iniciado"));
+    expect(checkbox(/Assistir à série/).checked).toBe(false);
+    expect(screen.getByText("0 de 2 concluídas")).toBeTruthy();
+  });
+
+  it.each([
+    [500, "Tente de novo"],
+    [401, "sessão terminou"],
+    [404, "não existe mais"],
+  ])("HTTP %i ao salvar mantém a Activity como estava e avisa", async (status, message) => {
+    render(<TopicDetail slug="neural-networks" />);
+    const series = await screen.findByRole<HTMLInputElement>("checkbox", { name: /Assistir à série/ });
+    fetchMock.mockResolvedValueOnce(json({}, status));
+    fireEvent.click(series);
+    expect((await screen.findByRole("alert")).textContent).toContain(message);
+    expect(series.checked).toBe(false);
+    expect(series.disabled).toBe(false);
+    expect(screen.getByText("0 de 2 concluídas")).toBeTruthy();
+  });
+
+  it("sem Activities, avisa que a lista está vazia", async () => {
+    fetchMock.mockImplementation(async (path) => json(String(path).endsWith("/activities") ? [] : topic));
+    render(<TopicDetail slug="neural-networks" />);
+    expect(await screen.findByText("Este Topic ainda não tem Activities.")).toBeTruthy();
+  });
+
+  it("falha ao carregar não derruba o resto do Topic e permite tentar de novo", async () => {
+    let failing = true;
+    fetchMock.mockImplementation(async (path) => {
+      if (!String(path).endsWith("/activities")) return json(topic);
+      return failing ? json({}, 500) : json(activities);
+    });
+    render(<TopicDetail slug="neural-networks" />);
+    expect((await screen.findByRole("alert")).textContent).toContain("carregar as Activities");
+    expect(screen.getByText("3Blue1Brown")).toBeTruthy();
+    failing = false;
+    fireEvent.click(button("Tentar de novo"));
+    expect(await screen.findByRole("checkbox", { name: /Assistir à série/ })).toBeTruthy();
+  });
+
+  it("uma busca do Topic atrasada não desfaz o progresso que o usuário acabou de marcar", async () => {
+    let releaseTopic = () => {};
+    fetchMock.mockImplementation(async (path, init) => {
+      if (path === "/api/activities/7/status") return json({ status: "DONE" });
+      if (init?.method === "PUT") {
+        return json({ status: "done", startedAt: "2026-12-20T15:00:00Z", completedAt: "2026-12-20T15:00:00Z" });
+      }
+      if (String(path).endsWith("/activities")) return json(activities);
+      if (fetchMock.mock.calls.filter(([called]) => called === path).length > 1) {
+        await new Promise<void>((resolve) => (releaseTopic = resolve));
+      }
+      return json(topic);
+    });
+    render(<TopicDetail slug="neural-networks" />);
+    fireEvent.click(await screen.findByRole("checkbox", { name: /Assistir à série/ }));
+    await screen.findByText("1 de 2 concluídas");
+    fireEvent.click(button("Marcar como concluído"));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Concluído"));
+    releaseTopic();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.getByRole("status").textContent).toContain("Concluído");
+  });
+});
+
 describe("status dos recursos", () => {
   const select = (title: string) =>
     screen.getByRole<HTMLSelectElement>("combobox", { name: `Status de ${title}` });
@@ -157,13 +263,16 @@ describe("status dos recursos", () => {
     fireEvent.change(select(title), { target: { value } });
   const saves = () => fetchMock.mock.calls.filter(([, init]) => init?.method === "PUT");
 
+  const read = async (path: Parameters<typeof fetch>[0]) =>
+    json(String(path).endsWith("/activities") ? activities : topic);
+
   /** Deixa cada PUT pendente até o teste responder, na ordem em que foram enviados. */
   function holdSaves() {
     const pending: ((response: Response) => void)[] = [];
-    fetchMock.mockImplementation((_path, init) =>
+    fetchMock.mockImplementation((path, init) =>
       init?.method === "PUT"
         ? new Promise((resolve) => pending.push(resolve))
-        : Promise.resolve(json(topic)),
+        : read(path),
     );
     return async (index: number, response: Response) => {
       await waitFor(() => expect(pending.length).toBeGreaterThan(index));
@@ -174,6 +283,7 @@ describe("status dos recursos", () => {
   async function open() {
     render(<TopicDetail slug="neural-networks" />);
     await screen.findByText("Redes neurais");
+    await screen.findByText("0 de 2 concluídas");
   }
 
   it("mostra o status que veio da API em cada recurso", async () => {
@@ -267,19 +377,22 @@ describe("status dos recursos", () => {
 
   it("releitura feita antes da gravação não traz o status antigo de volta", async () => {
     const page = (mode: "visible" | "hidden") => (
-      <Activity mode={mode}>
+      <ReactActivity mode={mode}>
         <TopicDetail slug="neural-networks" />
-      </Activity>
+      </ReactActivity>
     );
     const { rerender } = render(page("visible"));
     await screen.findByText("Redes neurais");
     // Ao voltar para a página, o Topic é lido de novo.
     let respondRead!: (response: Response) => void;
-    fetchMock.mockImplementationOnce(() => new Promise((resolve) => (respondRead = resolve)));
+    fetchMock.mockImplementation((path, init) => {
+      if (init?.method === "PUT") return Promise.resolve(json({ status: "done" }));
+      if (String(path).endsWith("/activities")) return read(path);
+      return new Promise((resolve) => (respondRead = resolve));
+    });
     rerender(page("hidden"));
     rerender(page("visible"));
     await waitFor(() => expect(respondRead).toBeTruthy());
-    fetchMock.mockResolvedValueOnce(json({ status: "done" }));
     await act(async () => choose("3Blue1Brown", "done"));
     await act(async () => respondRead(json({ ...topic, title: "Redes neurais II" })));
     expect(screen.getByText("Redes neurais II")).toBeTruthy();

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { fetchTopic, type Topic, type TopicStatus } from "./topic-api";
+import { TopicActivities } from "./topic-activities";
 import { TopicHeader } from "./topic-header";
 import { TopicNotFound } from "./topic-not-found";
 import { TopicObjectives } from "./topic-objectives";
@@ -20,10 +21,12 @@ type State =
 export function TopicDetail({ slug }: { slug: string }) {
   const [state, setState] = useState<State>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
+  const loading = useRef<AbortController | null>(null);
   const resourceSaves = useRef(0);
 
   useEffect(() => {
     const controller = new AbortController();
+    loading.current = controller;
     const savesBefore = resourceSaves.current;
     fetchTopic(slug, controller.signal).then(
       (topic) => {
@@ -101,10 +104,19 @@ export function TopicDetail({ slug }: { slug: string }) {
       <TopicProgressSection
         slug={topic.slug}
         progress={topic.progress}
-        onChange={(progress) => updateTopic(() => ({ progress }))}
+        onChange={(progress) => {
+          // Uma busca ainda em curso pode trazer o progresso anterior a este.
+          loading.current?.abort();
+          updateTopic(() => ({ progress }));
+        }}
       />
       <TopicObjectives objectives={topic.learningObjectives} />
       <TopicResources resources={topic.learningResources} onStatusSaved={resourceSaved} />
+      {/* O progresso do Topic é derivado no servidor: busca de novo, sem sair da tela. */}
+      <TopicActivities
+        slug={topic.slug}
+        onStatusSaved={() => setAttempt((current) => current + 1)}
+      />
     </article>
   );
 }

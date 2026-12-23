@@ -65,6 +65,8 @@ class ActivityIntegrationTest {
     /** Not transactional, because the server runs in other threads. */
     @AfterEach
     void deleteCurriculum() {
+        jdbc.update("delete from tasks");
+        jdbc.update("delete from user_topic_progress where topic_id = ?", topic);
         jdbc.update("delete from user_activity_statuses");
         jdbc.update("delete from activities");
         jdbc.update("delete from learning_resources where topic_id = ?", topic);
@@ -139,6 +141,119 @@ class ActivityIntegrationTest {
     }
 
     @Test
+    void completingAndReopeningPersistForTheCurrentUserOnly() throws Exception {
+        ApiClient ana = TestUsers.signIn(context, port);
+        ApiClient bia = TestUsers.signIn(context, port);
+        long activity = activity("Course", "HIGH", 1);
+
+        for (String status : List.of("DONE", "DONE", "IN_PROGRESS", "NOT_STARTED", "DONE")) {
+            setStatus(ana, activity, status);
+            assertThat(JsonPath.<String>read(list(ana).body(), "$[0].status")).isEqualTo(status);
+            assertThat(JsonPath.<String>read(list(bia).body(), "$[0].status")).isEqualTo("NOT_STARTED");
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{\"status\":\"done\"}", "{\"status\":2}", "{\"status\":null}", "{}", "null", "", "{"})
+    void rejectsAnInvalidStatus(String body) throws Exception {
+        long activity = activity("Course", "HIGH", 1);
+
+        assertError(TestUsers.signIn(context, port).put(statusPath(activity), body), 400, "invalid_request");
+        assertThat(jdbc.queryForObject("select count(*) from user_activity_statuses", Integer.class)).isZero();
+    }
+
+    @Test
+    void statusOfAnUnknownActivityOrWithoutASessionIsRefused() throws Exception {
+        long activity = activity("Course", "HIGH", 1);
+        ApiClient ana = TestUsers.signIn(context, port);
+        String done = "{\"status\":\"DONE\"}";
+
+        assertError(ana.put(statusPath(-1), done), 404, "not_found");
+        assertError(ana.put("/api/activities/abc/status", done), 400, "invalid_request");
+        assertError(new ApiClient(port).put(statusPath(activity), done), 401, "unauthenticated");
+        assertThat(jdbc.queryForObject("select count(*) from user_activity_statuses", Integer.class)).isZero();
+    }
+
+    @Test
+    void topicIsInProgressWhileAnyActivityIsStartedOrDone() throws Exception {
+        ApiClient ana = TestUsers.signIn(context, port);
+        ApiClient bia = TestUsers.signIn(context, port);
+        long first = activity("First", "HIGH", 1);
+        long second = activity("Second", "HIGH", 2);
+        assertThat(topicStatus(ana)).isEqualTo("not_started");
+
+        setStatus(ana, first, "IN_PROGRESS");
+        assertThat(topicStatus(ana)).isEqualTo("in_progress");
+        assertThat(topicStatus(bia)).isEqualTo("not_started");
+
+        // All of them done: concluding the Topic is still up to the user.
+        setStatus(ana, first, "DONE");
+        setStatus(ana, second, "DONE");
+        assertThat(topicStatus(ana)).isEqualTo("in_progress");
+
+        setStatus(ana, first, "NOT_STARTED");
+        assertThat(topicStatus(ana)).isEqualTo("in_progress");
+        setStatus(ana, second, "NOT_STARTED");
+        assertThat(topicStatus(ana)).isEqualTo("not_started");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"not_started", "in_progress", "done"})
+    void activitiesNeverReplaceTheTopicStatusTheUserHasChosen(String chosen) throws Exception {
+        ApiClient ana = TestUsers.signIn(context, port);
+        long activity = activity("Course", "HIGH", 1);
+        assertThat(ana.put("/api/topics/" + TOPIC + "/progress", "{\"status\":\"" + chosen + "\"}").statusCode())
+                .isEqualTo(200);
+        String before = topicProgress(ana);
+
+        setStatus(ana, activity, "DONE");
+        assertThat(topicProgress(ana)).isEqualTo(before);
+        setStatus(ana, activity, "NOT_STARTED");
+        assertThat(topicProgress(ana)).isEqualTo(before);
+    }
+
+    @Test
+    void completingThroughATaskAlsoStartsTheTopicAndReopeningTheTaskDoesNotUndoIt() throws Exception {
+        ApiClient ana = TestUsers.signIn(context, port);
+        long activity = activity("Course", "HIGH", 1);
+        String task = JsonPath.read(ana.post("/api/tasks",
+                "{\"date\":\"2027-03-10\",\"sourceActivityId\":" + activity + "}").body(), "$.id");
+
+        ana.put("/api/tasks/" + task + "/status", "{\"status\":\"DONE\"}");
+        assertThat(topicStatus(ana)).isEqualTo("in_progress");
+        ana.put("/api/tasks/" + task + "/status", "{\"status\":\"PENDING\"}");
+        assertThat(topicStatus(ana)).isEqualTo("in_progress");
+
+        // Reopening the Activity itself does, and leaves the Task alone.
+        ana.put("/api/tasks/" + task + "/status", "{\"status\":\"DONE\"}");
+        setStatus(ana, activity, "NOT_STARTED");
+        assertThat(topicStatus(ana)).isEqualTo("not_started");
+        assertThat(ana.get("/api/tasks?date=2027-03-10").body()).contains("\"status\":\"DONE\"");
+    }
+
+    /** ADR-0003. Compares whole rows, so an update that keeps the number of rows is caught too. */
+    @Test
+    void changingAnActivityKeepsMasteryEvidenceAndSavedTopicProgress() throws Exception {
+        ApiClient ana = TestUsers.signIn(context, port);
+        long activity = activity("Course", "HIGH", 1);
+        assertThat(ana.post("/api/skills/execution-skill/diagnostic", "{\"answer\":\"seen_not_mastered\"}").statusCode())
+                .isEqualTo(201);
+        String user = JsonPath.read(ana.get("/api/me").body(), "$.id");
+        try {
+            List<Object> before = rowsNotToTouch(user);
+
+            for (String status : List.of("DONE", "NOT_STARTED", "DONE")) {
+                setStatus(ana, activity, status);
+            }
+
+            assertThat(rowsNotToTouch(user)).isEqualTo(before);
+        } finally {
+            // Evidence only goes away with its user, and would keep the Skill from being deleted.
+            jdbc.update("delete from users where id = ?::uuid", user);
+        }
+    }
+
+    @Test
     void topicWithoutActivitiesIsEmptyAndUnknownTopicIsNotFound() throws Exception {
         ApiClient ana = TestUsers.signIn(context, port);
 
@@ -167,6 +282,39 @@ class ActivityIntegrationTest {
         HttpResponse<String> response = client.get(PATH);
         assertThat(response.statusCode()).isEqualTo(200);
         return response;
+    }
+
+    private static String statusPath(long activity) {
+        return "/api/activities/" + activity + "/status";
+    }
+
+    private static void setStatus(ApiClient client, long activity, String status) throws Exception {
+        String body = "{\"status\":\"" + status + "\"}";
+        HttpResponse<String> response = client.put(statusPath(activity), body);
+        assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
+        assertThat(response.body()).isEqualTo(body);
+    }
+
+    private static void assertError(HttpResponse<String> response, int status, String code) {
+        assertThat(response.statusCode()).as(response.body()).isEqualTo(status);
+        assertThat(response.body()).isEqualTo("{\"error\":\"" + code + "\"}");
+    }
+
+    private static String topicStatus(ApiClient client) throws Exception {
+        String status = JsonPath.read(client.get("/api/topics/" + TOPIC).body(), "$.progress.status");
+        assertThat(JsonPath.<List<String>>read(client.get("/api/curriculum/tree").body(),
+                "$..topics[?(@.slug == '" + TOPIC + "')].status")).containsExactly(status);
+        return status;
+    }
+
+    private static String topicProgress(ApiClient client) throws Exception {
+        return JsonPath.read(client.get("/api/topics/" + TOPIC).body(), "$.progress").toString();
+    }
+
+    private List<Object> rowsNotToTouch(String user) {
+        return List.of(jdbc.queryForList("select * from evidence where user_id = ?::uuid", user),
+                jdbc.queryForList("select * from user_skill_mastery where user_id = ?::uuid", user),
+                jdbc.queryForList("select * from user_topic_progress where user_id = ?::uuid", user));
     }
 
     private long resource(String title, String type, String priority, int order) {
