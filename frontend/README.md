@@ -58,6 +58,8 @@ app/
     app-shell.tsx     menu, usuário logado e verificação da sessão em /api/me
     onboarding/       primeiro acesso; o app-shell traz para cá quem não tem Evidence.
                       onboarding.tsx lista os passos; os visitados ficam montados
+    diagnostic/       questionário do Diagnostic (sem rota): recebe o currículo e as
+                      respostas, devolve as respostas; não busca nem grava
     goals/            lista, criação, edição e exclusão de Goals
     dashboard/        a página só compõe cards; cada card busca os próprios dados
     roadmap/          árvore Learning Track → Skill → Module → Topic, somente leitura,
