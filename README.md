@@ -69,7 +69,7 @@ Cada trilha é uma pasta com um `README.md` descrevendo seu escopo, um `track.ya
 
 Antes de cadastrar um recurso, validar: disponibilidade, atualidade, pré-requisitos, idioma e custo (ver `docs/project-context.md`, seção 15). Todas as trilhas já têm recursos pesquisados e curados (ver tabela de status em `curriculum/README.md`).
 
-Este currículo é a base de dados inicial do módulo **Curriculum** do produto (ver modelo de domínio no PRD, seção 15) — quando o V1 existir, estes arquivos poderão ser importados diretamente.
+Este currículo é a base de dados inicial do módulo **Curriculum** do produto (ver modelo de domínio no PRD, seção 15) — o comando `import-curriculum` os importa para o banco (ver `backend/README.md`).
 
 ## Status
 
