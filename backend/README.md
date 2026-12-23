@@ -89,6 +89,17 @@ unset AXIOM_USER_PASSWORD
 
 `reset-password` também encerra todas as sessões do usuário. Quem entra com Google pela primeira vez tem o usuário criado automaticamente, sem senha.
 
+## Goals e Career Tracks
+
+| Endpoint | O que faz |
+|---|---|
+| `GET /api/career-tracks` | os Career Tracks disponíveis: `fde-ai-engineer` e `software-engineer`, criados pela migration |
+| `GET /api/goals` | Goals do usuário, por prioridade e depois pela data-alvo mais próxima |
+| `POST /api/goals` | cria → 201 com o Goal |
+| `GET`, `PUT`, `DELETE /api/goals/{id}` | lê, substitui (200) e exclui (204); 404 `not_found` |
+
+Corpo do `POST` e do `PUT`: `{"title","description","priority","targetDate","careerTrackId"}`. `description` e `targetDate` são opcionais, e o `PUT` apaga o que não vier. `priority` é `HIGH`, `MEDIUM` ou `LOW`; `targetDate` é `AAAA-MM-DD`. Erros: 400 `invalid_career_track` (Career Track ausente ou inexistente) ou `invalid_request`.
+
 ## Dados do usuário
 
 Toda tabela com dados de um usuário tem uma coluna `user_id`, e o acesso a ela passa por `com.axiom.userdata.UserScopedJdbc`. Ele preenche `:currentUserId` com o usuário da sessão e recusa, antes de chegar ao banco, o SQL que não se limita a ele. Repositórios do Spring Data não servem para esses dados: `findById` e `findAll` não filtram por usuário.
@@ -189,6 +200,7 @@ Os testes que sobem o contexto Spring usam `TestcontainersConfiguration`: um Pos
 | `curriculum.CurriculumImportIntegrationTest` | importa os YAMLs reais duas vezes sem mudar nada na segunda; atualizações mantêm os ids; o que saiu do YAML fica no banco e no relatório |
 | `admin.AdminCommandRunnerTest` | só o comando pedido roda; comando desconhecido falha |
 | `curriculum.TopicProgressIntegrationTest` | transições de status e timestamps, erros, isolamento por usuário, e que mudar o progresso não escreve em nenhuma outra tabela (Mastery/Evidence) |
+| `goals.GoalApiIntegrationTest` | seed dos Career Tracks, CRUD de Goal, validação e isolamento entre usuários, via HTTP |
 | `AxiomApplicationTests` | o contexto Spring sobe sem erro |
 | `health.HealthEndpointTest` | sobe o servidor em porta aleatória; `GET /api/health` responde 200 com `{"status":"UP"}` |
 | `ModuleBoundariesTest` | nenhum módulo de domínio depende de outro |

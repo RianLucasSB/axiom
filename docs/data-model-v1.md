@@ -12,8 +12,8 @@ Por decisão de escopo (PRD seção 15): **o desenho físico (tipos de coluna, �
 
 ## Goals & Career (parte mínima usada no Onboarding)
 
-- **Goal** — id, user_id, title, description, priority, target_date
-- **CareerTrack** — id, name *(valores fixos no V1: FDE/AI Engineer, Software Engineer — PRD seção 6)*
+- **Goal** — id, user_id, career_track_id, title, description (nullable), priority (high | medium | low), target_date (nullable)
+- **CareerTrack** — id, name *(id legível, ex.: `fde-ai-engineer`; valores fixos no V1: FDE/AI Engineer, Software Engineer — PRD seção 6)*
 - Goal → CareerTrack: muitos-para-um
 
 ## Curriculum
