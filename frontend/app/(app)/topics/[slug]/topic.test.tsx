@@ -265,16 +265,26 @@ describe("Activities", () => {
 
 describe("iniciar Study Session", () => {
   /** Respostas da API de sessões; o resto da página responde como sempre. */
-  function mockSessions(start: () => Response, active = () => new Response(null, { status: 204 })) {
+  function mockSessions(
+    start: () => Response,
+    active = () => new Response(null, { status: 204 }),
+    list = activities,
+  ) {
     fetchMock.mockImplementation(async (path) => {
       if (path === "/api/sessions") return start();
       if (path === "/api/sessions/active") return active();
-      return json(String(path).endsWith("/activities") ? activities : topic);
+      return json(String(path).endsWith("/activities") ? list : topic);
     });
   }
   const posts = () => fetchMock.mock.calls.filter(([, init]) => init?.method === "POST");
   const fromTopic = "Iniciar Study Session neste Topic";
   const fromActivity = "Iniciar Study Session: Rodar o notebook";
+  const minutes = () => screen.getByLabelText<HTMLInputElement>(/^Duração planejada/);
+  const change = (value: string) => fireEvent.change(minutes(), { target: { value } });
+  async function openForm(name: string) {
+    fireEvent.click(await screen.findByRole("button", { name }));
+    await screen.findByRole("form", { name });
+  }
 
   it.each([
     ["do Topic", fromTopic, { topicSlug: "neural-networks" }],
@@ -282,15 +292,103 @@ describe("iniciar Study Session", () => {
   ])("a partir %s cria a sessão e abre o cronômetro", async (_, name, body) => {
     mockSessions(() => json({ id: "nova" }, 201));
     render(<TopicDetail slug="neural-networks" />);
-    fireEvent.click(await screen.findByRole("button", { name }));
+    await openForm(name);
+    change("");
+    fireEvent.click(button("Iniciar sessão"));
     await waitFor(() => expect(router.push).toHaveBeenCalledExactlyOnceWith("/session/nova"));
+    await waitFor(() => expect(screen.queryByRole("form")).toBeNull());
     // A única escrita é a sessão: o status da Activity e do Topic não muda.
     expect(posts()).toHaveLength(1);
     expect(posts()[0]).toMatchObject(["/api/sessions", { body: JSON.stringify(body) }]);
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === "PUT")).toBe(false);
   });
 
-  it("com sessão ativa, leva a ela em vez de mostrar erro", async () => {
+  it("a duração estimada da Activity é a sugestão, que dá para trocar", async () => {
+    mockSessions(() => json({ id: "nova" }, 201));
+    render(<TopicDetail slug="neural-networks" />);
+    await openForm(fromActivity);
+    expect(minutes().value).toBe("45");
+    change(" 30 ");
+    fireEvent.click(button("Iniciar sessão"));
+    await waitFor(() => expect(router.push).toHaveBeenCalledExactlyOnceWith("/session/nova"));
+    expect(JSON.parse(String(posts()[0][1]!.body))).toEqual({
+      activityId: 8,
+      plannedDurationMinutes: 30,
+    });
+  });
+
+  it("pelo Topic, o campo começa vazio e o valor informado é enviado", async () => {
+    mockSessions(() => json({ id: "nova" }, 201));
+    render(<TopicDetail slug="neural-networks" />);
+    await openForm(fromTopic);
+    expect(minutes().value).toBe("");
+    change("1440");
+    fireEvent.click(button("Iniciar sessão"));
+    await waitFor(() => expect(posts()).toHaveLength(1));
+    expect(JSON.parse(String(posts()[0][1]!.body))).toEqual({
+      topicSlug: "neural-networks",
+      plannedDurationMinutes: 1440,
+    });
+  });
+
+  it("estimativa maior que uma sessão não vira sugestão", async () => {
+    mockSessions(() => json({}), undefined, [{ ...activities[1], estimatedDurationMinutes: 1500 }]);
+    render(<TopicDetail slug="neural-networks" />);
+    await openForm(fromActivity);
+    expect(minutes().value).toBe("");
+    expect(screen.getByText(/duração estimada de 25 h/)).toBeTruthy();
+  });
+
+  it.each(["0", "-5", "1.5", "1e2", "abc", "1441"])(
+    "duração %j é recusada com mensagem, sem criar sessão",
+    async (value) => {
+      mockSessions(() => json({ id: "nova" }, 201));
+      render(<TopicDetail slug="neural-networks" />);
+      await openForm(fromTopic);
+      change(value);
+      fireEvent.click(button("Iniciar sessão"));
+      expect(screen.getByRole("alert").textContent).toContain("de 1 a 1440");
+      expect(minutes().value).toBe(value);
+      expect(posts()).toHaveLength(0);
+    },
+  );
+
+  it("duração recusada pela API mostra a mesma mensagem", async () => {
+    mockSessions(() => json({ error: "invalid_request" }, 400));
+    render(<TopicDetail slug="neural-networks" />);
+    await openForm(fromActivity);
+    fireEvent.click(button("Iniciar sessão"));
+    expect((await screen.findByRole("alert")).textContent).toContain("de 1 a 1440");
+  });
+
+  it("na lista, só um formulário fica aberto por vez, e cancelar não cria sessão", async () => {
+    mockSessions(() => json({ id: "nova" }, 201));
+    render(<TopicDetail slug="neural-networks" />);
+    await openForm(fromActivity);
+    expect(button("Iniciar Study Session: Assistir à série").disabled).toBe(true);
+    expect(button("Nova Activity").disabled).toBe(true);
+    fireEvent.click(button("Cancelar"));
+    expect(screen.queryByRole("form")).toBeNull();
+    expect(button("Iniciar Study Session: Assistir à série").disabled).toBe(false);
+    expect(posts()).toHaveLength(0);
+  });
+
+  it("sessão ativa criada com o formulário aberto: avisa que o valor não se aplica a ela", async () => {
+    mockSessions(() => json({ error: "session_already_in_progress" }, 409));
+    render(<TopicDetail slug="neural-networks" />);
+    await openForm(fromActivity);
+    mockSessions(
+      () => json({ error: "session_already_in_progress" }, 409),
+      () => json({ id: "ativa" }),
+    );
+    fireEvent.click(button("Iniciar sessão"));
+    expect((await screen.findByRole("alert")).textContent).toContain("não se aplica a ela");
+    expect(router.push).not.toHaveBeenCalled();
+    fireEvent.click(button("Ir para a sessão atual"));
+    expect(router.push).toHaveBeenCalledExactlyOnceWith("/session/ativa");
+  });
+
+  it("com sessão ativa, leva a ela sem pedir a duração", async () => {
     mockSessions(
       () => json({ error: "session_already_in_progress" }, 409),
       () => json({ id: "ativa" }),
@@ -298,19 +396,20 @@ describe("iniciar Study Session", () => {
     render(<TopicDetail slug="neural-networks" />);
     fireEvent.click(await screen.findByRole("button", { name: fromActivity }));
     await waitFor(() => expect(router.push).toHaveBeenCalledExactlyOnceWith("/session/ativa"));
-    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByRole("form")).toBeNull();
+    expect(posts()).toHaveLength(0);
   });
 
   it("não envia de novo enquanto a sessão está sendo criada", async () => {
     let answer: (response: Response) => void = () => {};
     mockSessions(() => json({}));
     render(<TopicDetail slug="neural-networks" />);
-    await screen.findByRole("button", { name: fromActivity });
+    await openForm(fromTopic);
     fetchMock.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
-    fireEvent.click(button(fromTopic));
-    await waitFor(() => expect(button(fromTopic).disabled).toBe(true));
+    fireEvent.click(button("Iniciar sessão"));
+    await waitFor(() => expect(button("Iniciar sessão").disabled).toBe(true));
     answer(json({ id: "nova" }, 201));
-    await waitFor(() => expect(button(fromTopic).disabled).toBe(false));
+    await waitFor(() => expect(screen.queryByRole("form")).toBeNull());
     expect(router.push).toHaveBeenCalledOnce();
   });
 
@@ -323,9 +422,10 @@ describe("iniciar Study Session", () => {
   ])("HTTP %i avisa e continua na página", async (status, message) => {
     mockSessions(() => json({}, status));
     render(<TopicDetail slug="neural-networks" />);
-    fireEvent.click(await screen.findByRole("button", { name: fromTopic }));
+    await openForm(fromTopic);
+    fireEvent.click(button("Iniciar sessão"));
     expect((await screen.findByRole("alert")).textContent).toContain(message);
-    expect(button(fromTopic).disabled).toBe(false);
+    await waitFor(() => expect(button("Iniciar sessão").disabled).toBe(false));
     expect(router.push).not.toHaveBeenCalled();
   });
 });

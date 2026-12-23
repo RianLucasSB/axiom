@@ -71,7 +71,8 @@ app/
                       quem muda o currículo atualiza a árvore pelo RefreshTreeContext
     topics/[slug]/    Topic Detail: uma seção por arquivo, compostas em topic-detail.tsx
     session/          leva à Study Session em andamento ou pausada. start-session.tsx é o botão
-                      que inicia uma, ou abre a ativa, usado no Topic Detail
+                      que inicia uma, com duração planejada opcional, ou abre a ativa,
+                      usado no Topic Detail
     session/[id]/     cronômetro, resumo e notas da sessão; o tempo vem do servidor, somado
                       ao decorrido desde a resposta
   (public)/           páginas sem sessão
