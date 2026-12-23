@@ -62,7 +62,7 @@ class CurriculumReadIntegrationTest {
     /** Requests only see committed data, so there is no rollback, and the database is shared with other test classes. */
     @AfterEach
     void deleteCurriculum() {
-        for (String table : List.of("topic_prerequisites", "learning_objectives", "learning_resources", "topics",
+        for (String table : List.of("user_topic_progress", "topic_prerequisites", "learning_objectives", "learning_resources", "topics",
                 "modules", "skills", "learning_tracks")) {
             jdbc.update("delete from " + table);
         }
@@ -122,7 +122,9 @@ class CurriculumReadIntegrationTest {
     void topicHasItsPlaceObjectivesAndResources() throws Exception {
         importSmallCurriculum();
 
-        Map<String, Object> topic = withoutIds(JsonPath.read(ok("/api/topics/first-topic"), "$"));
+        Map<String, Object> topic = JsonPath.read(ok("/api/topics/first-topic"), "$");
+        Object progress = topic.remove("progress"); // the only object without an id
+        withoutIds(topic).put("progress", progress);
 
         assertThat(topic).isEqualTo(JsonPath.<Map<String, Object>>read("""
                 {
@@ -136,7 +138,8 @@ class CurriculumReadIntegrationTest {
                      "notes": "Notes"},
                     {"type": "PRACTICE", "title": "Exercise", "url": null, "priority": "PRACTICE", "notes": null}
                   ],
-                  "prerequisites": []
+                  "prerequisites": [],
+                  "progress": {"status": "not_started", "startedAt": null, "completedAt": null}
                 }""", "$"));
     }
 
@@ -168,6 +171,59 @@ class CurriculumReadIntegrationTest {
     }
 
     @Test
+    void readsBackTheProgressThatWasSaved() throws Exception {
+        importSmallCurriculum();
+        assertThat(this.<String>read(ana, "/api/topics/first-topic", "$.progress.status")).isEqualTo("not_started");
+        assertThat(treeStatuses(ana)).containsExactly("not_started", "not_started");
+
+        for (String status : List.of("in_progress", "done", "in_progress", "not_started")) {
+            Map<String, Object> saved = JsonPath.read(putProgress(ana, "first-topic", status), "$");
+
+            assertThat(this.<Map<String, Object>>read(ana, "/api/topics/first-topic", "$.progress")).isEqualTo(saved)
+                    .containsEntry("status", status);
+            assertThat(treeStatuses(ana)).containsExactly(status, "not_started");
+        }
+    }
+
+    @Test
+    void prerequisitesTellWhetherTheUserIsDoneWithThem() throws Exception {
+        importSmallCurriculum();
+        String inTree = "$.tracks[1].skills[0].modules[0].topics[0].prerequisites";
+        assertThat(this.<List<Object>>read(ana, "/api/curriculum/tree",
+                "$.tracks[0].skills[0].modules[0].topics[0].prerequisites")).isEmpty();
+
+        for (String status : List.of("not_started", "in_progress", "done")) {
+            putProgress(ana, "first-topic", status);
+
+            List<Map<String, Object>> prerequisites = read(ana, "/api/curriculum/tree", inTree);
+            assertThat(prerequisites).singleElement().satisfies(prerequisite -> assertThat(prerequisite)
+                    .containsOnlyKeys("id", "slug", "title", "status")
+                    .containsEntry("slug", "first-topic").containsEntry("title", "First topic")
+                    .containsEntry("status", status));
+            assertThat(this.<List<Map<String, Object>>>read(ana, "/api/topics/second-topic", "$.prerequisites"))
+                    .isEqualTo(prerequisites);
+        }
+    }
+
+    @Test
+    void progressOfAnotherUserNeverShowsUp() throws Exception {
+        importSmallCurriculum();
+        ApiClient bia = TestUsers.signIn(context, port);
+        putProgress(ana, "first-topic", "done");
+
+        assertThat(treeStatuses(bia)).containsExactly("not_started", "not_started");
+        assertThat(this.<Map<String, Object>>read(bia, "/api/topics/first-topic", "$.progress"))
+                .containsEntry("status", "not_started").containsEntry("startedAt", null)
+                .containsEntry("completedAt", null);
+        assertThat(this.<String>read(bia, "/api/topics/second-topic", "$.prerequisites[0].status"))
+                .isEqualTo("not_started");
+
+        putProgress(bia, "first-topic", "in_progress");
+        assertThat(treeStatuses(bia)).containsExactly("in_progress", "not_started");
+        assertThat(treeStatuses(ana)).containsExactly("done", "not_started");
+    }
+
+    @Test
     void unknownTopicIsNotFound() throws Exception {
         HttpResponse<String> response = ana.get("/api/topics/no-such-topic");
 
@@ -192,9 +248,24 @@ class CurriculumReadIntegrationTest {
     }
 
     private String ok(String path) throws Exception {
-        HttpResponse<String> response = ana.get(path);
+        return ok(ana.get(path));
+    }
+
+    private static String ok(HttpResponse<String> response) {
         assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
         return response.body();
+    }
+
+    private <T> T read(ApiClient client, String path, String jsonPath) throws Exception {
+        return JsonPath.read(ok(client.get(path)), jsonPath);
+    }
+
+    private List<String> treeStatuses(ApiClient client) throws Exception {
+        return read(client, "/api/curriculum/tree", "$.tracks[*].skills[*].modules[*].topics[*].status");
+    }
+
+    private static String putProgress(ApiClient client, String slug, String status) throws Exception {
+        return ok(client.put("/api/topics/" + slug + "/progress", "{\"status\":\"" + status + "\"}"));
     }
 
     /** One line per Topic, in order, with everything the tree says about it and its ancestors. */

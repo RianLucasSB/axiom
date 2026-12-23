@@ -24,20 +24,39 @@ import com.axiom.userdata.SharedData;
 /**
  * Reads the curriculum for display. Each read takes several queries, so it runs in one snapshot ({@code REPEATABLE_READ})
  * and never mixes the state before and after an import. {@code sort_order} is not unique: {@code id} breaks ties.
+ *
+ * <p>The queries here only touch shared tables. The progress of the current user comes from
+ * {@link TopicProgressRepository}, which is scoped by user, and joins the same transaction.
  */
 @Repository
-@SharedData("the curriculum is the same for every user")
+@SharedData("the curriculum definitions are the same for every user")
 @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
 class CurriculumReader {
 
-    private final JdbcClient jdbc;
+    /** Only the direct ones. The table has no order of its own, so they follow the order of the curriculum. */
+    private static final String PREREQUISITES = """
+            select p.topic_id, t.id, t.slug, t.title
+            from topic_prerequisites p
+            join topics t on t.id = p.prerequisite_topic_id
+            join modules m on m.id = t.module_id
+            join skills s on s.id = m.skill_id
+            join learning_tracks lt on lt.id = s.learning_track_id
+            %s
+            order by lt.sort_order, lt.id, s.sort_order, s.id, m.sort_order, m.id, t.sort_order, t.id""";
 
-    CurriculumReader(JdbcClient jdbc) {
+    private final JdbcClient jdbc;
+    private final TopicProgressRepository progress;
+
+    CurriculumReader(JdbcClient jdbc, TopicProgressRepository progress) {
         this.jdbc = jdbc;
+        this.progress = progress;
     }
 
-    /** One query per level, whatever the size of the curriculum. */
+    /** One query per level, plus one for prerequisites and one for progress, whatever the size of the curriculum. */
     CurriculumTree tree() {
+        Map<Long, TopicProgress> progressByTopic = progress.findAll();
+        Map<Long, List<PrerequisiteRow>> prerequisites = jdbc.sql(PREREQUISITES.formatted(""))
+                .query(PrerequisiteRow.class).list().stream().collect(groupingBy(PrerequisiteRow::topicId));
         Map<Long, List<Topic>> topics = jdbc.sql("select * from topics order by sort_order, id")
                 .query(Topic.class).list().stream().collect(groupingBy(Topic::moduleId));
         Map<Long, List<Module>> modules = jdbc.sql("select * from modules order by sort_order, id")
@@ -54,13 +73,17 @@ class CurriculumReader {
                                         children(modules, skill.id()).stream()
                                                 .map(module -> new ModuleNode(module.id(), module.slug(), module.title(),
                                                         children(topics, module.id()).stream()
-                                                                .map(CurriculumReader::node).toList()))
+                                                                .map(topic -> node(topic,
+                                                                        children(prerequisites, topic.id()),
+                                                                        progressByTopic))
+                                                                .toList()))
                                                 .toList()))
                                 .toList()))
                 .toList());
     }
 
     Optional<TopicDetail> topic(String slug) {
+        Map<Long, TopicProgress> progressByTopic = progress.findAll();
         return jdbc.sql("""
                         select t.id, t.slug, t.title, t.difficulty, t.estimated_hours,
                                m.id as module_id, m.slug as module_slug, m.title as module_title,
@@ -76,7 +99,8 @@ class CurriculumReader {
                         new TrackRef(row.trackId(), row.trackSlug(), row.trackTitle(), row.trackKind()),
                         new Ref(row.skillId(), row.skillSlug(), row.skillTitle()),
                         new Ref(row.moduleId(), row.moduleSlug(), row.moduleTitle()),
-                        objectives(row.id()), resources(row.id()), prerequisites(row.id())));
+                        objectives(row.id()), resources(row.id()),
+                        refs(prerequisites(row.id()), progressByTopic), progressOf(row.id(), progressByTopic)));
     }
 
     private List<Objective> objectives(long topicId) {
@@ -93,26 +117,33 @@ class CurriculumReader {
                 .param("topicId", topicId).query(Resource.class).list();
     }
 
-    /** Only the direct ones. The table has no order of its own, so they follow the order of the curriculum. */
-    private List<Ref> prerequisites(long topicId) {
-        return jdbc.sql("""
-                        select t.id, t.slug, t.title
-                        from topic_prerequisites p
-                        join topics t on t.id = p.prerequisite_topic_id
-                        join modules m on m.id = t.module_id
-                        join skills s on s.id = m.skill_id
-                        join learning_tracks lt on lt.id = s.learning_track_id
-                        where p.topic_id = :topicId
-                        order by lt.sort_order, lt.id, s.sort_order, s.id, m.sort_order, m.id, t.sort_order, t.id""")
-                .param("topicId", topicId).query(Ref.class).list();
+    private List<PrerequisiteRow> prerequisites(long topicId) {
+        return jdbc.sql(PREREQUISITES.formatted("where p.topic_id = :topicId"))
+                .param("topicId", topicId).query(PrerequisiteRow.class).list();
     }
 
-    private static TopicNode node(Topic topic) {
-        return new TopicNode(topic.id(), topic.slug(), topic.title(), topic.difficulty(), topic.estimatedHours());
+    private static TopicNode node(Topic topic, List<PrerequisiteRow> prerequisites,
+            Map<Long, TopicProgress> progressByTopic) {
+        return new TopicNode(topic.id(), topic.slug(), topic.title(), topic.difficulty(), topic.estimatedHours(),
+                progressOf(topic.id(), progressByTopic).status(), refs(prerequisites, progressByTopic));
+    }
+
+    private static List<PrerequisiteRef> refs(List<PrerequisiteRow> rows, Map<Long, TopicProgress> progressByTopic) {
+        return rows.stream()
+                .map(row -> new PrerequisiteRef(row.id(), row.slug(), row.title(),
+                        progressOf(row.id(), progressByTopic).status()))
+                .toList();
+    }
+
+    private static TopicProgress progressOf(long topicId, Map<Long, TopicProgress> progressByTopic) {
+        return progressByTopic.getOrDefault(topicId, TopicProgress.NOT_STARTED);
     }
 
     private static <T> List<T> children(Map<Long, List<T>> byParent, long parentId) {
         return byParent.getOrDefault(parentId, List.of());
+    }
+
+    record PrerequisiteRow(long topicId, long id, String slug, String title) {
     }
 
     record TopicRow(

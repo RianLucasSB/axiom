@@ -86,18 +86,22 @@ Skill com Modules ou com Evidence, e Module com Topics, também respondem 409.
 
 ## Leitura
 
-`CurriculumReadController` → `CurriculumReader`, só com `select`. Todo item traz `id` e `slug`.
+`CurriculumReadController` → `CurriculumReader`, só com `select`. Todo item do currículo traz `id` e `slug`.
 
-- `GET /api/curriculum/tree`: `{"tracks": [{id, slug, title, kind, skills: [{id, slug, title, description, modules: [{id, slug, title, topics: [{id, slug, title, difficulty, estimatedHours}]}]}]}]}`. Níveis sem filhos vêm com lista vazia, e sem currículo importado `tracks` é `[]`.
-- `GET /api/topics/{slug}`: `{id, slug, title, difficulty, estimatedHours, learningTrack: {id, slug, title, kind}, skill, module, learningObjectives: [{id, description}], learningResources: [{id, type, title, url, priority, notes}], prerequisites: [{id, slug, title}]}`. `url` e `notes` podem ser `null`.
+- `GET /api/curriculum/tree`: `{"tracks": [{id, slug, title, kind, skills: [{id, slug, title, description, modules: [{id, slug, title, topics: [{id, slug, title, difficulty, estimatedHours, status, prerequisites: [{id, slug, title, status}]}]}]}]}]}`. Níveis sem filhos vêm com lista vazia, e sem currículo importado `tracks` é `[]`.
+- `GET /api/topics/{slug}`: `{id, slug, title, difficulty, estimatedHours, learningTrack: {id, slug, title, kind}, skill, module, learningObjectives: [{id, description}], learningResources: [{id, type, title, url, priority, notes}], prerequisites: [{id, slug, title, status}], progress: {status, startedAt, completedAt}}`. `url`, `notes`, `startedAt` e `completedAt` podem ser `null`.
+
+`status` e `progress` são o progresso de conteúdo do usuário da sessão, com os mesmos valores do `PUT /api/topics/{slug}/progress`. Um pré-requisito está pendente quando o `status` dele não é `done`.
 
 | Escolha | Motivo |
 |---|---|
-| Enums em maiúsculas, com o nome gravado no banco | Igual a Goals e Activities. |
+| Enums do currículo em maiúsculas, com o nome gravado no banco | Igual a Goals e Activities. O `status` é a exceção: segue o `PUT` de progresso, em minúsculas. |
 | Ordem pela posição nas listas, sem expor `sort_order` | O cliente não precisa reordenar. Pré-requisitos não têm ordem própria e seguem a do currículo. |
 | Só pré-requisitos diretos | É o que o YAML declara. |
 | Uma transação `REPEATABLE READ` por leitura | São várias consultas: sem isso, uma importação simultânea poderia aparecer pela metade. |
-| Sem progresso nem Mastery | A resposta é a definição compartilhada, igual para todos. Expor o estado do usuário fica fora da AXI-17. |
+| Progresso como campo destas respostas, não em endpoint próprio | O Roadmap sai em uma requisição, e definição e progresso vêm da mesma transação. |
+| Progresso lido por `TopicProgressRepository` (`UserScopedJdbc`) | O `CurriculumReader` é `@SharedData`: o SQL dele só toca nas tabelas compartilhadas. |
+| Sem Mastery | Progresso não é Mastery (ADR-0003). |
 
 ## Importador
 

@@ -3,8 +3,8 @@ package com.axiom.curriculum;
 import java.util.List;
 
 /**
- * What {@code GET /api/topics/{slug}} answers: the shared definition of a Topic and where it sits in the curriculum.
- * Has nothing of the user, neither progress nor Mastery.
+ * What {@code GET /api/topics/{slug}} answers: the shared definition of a Topic, where it sits in the curriculum and the
+ * content progress of the current user on it and on its prerequisites. Has no Mastery.
  */
 record TopicDetail(
         long id,
@@ -17,7 +17,8 @@ record TopicDetail(
         Ref module,
         List<Objective> learningObjectives,
         List<Resource> learningResources,
-        List<Ref> prerequisites) {
+        List<PrerequisiteRef> prerequisites,
+        TopicProgress progress) {
 
     record TrackRef(long id, String slug, String title, TrackKind kind) {
     }

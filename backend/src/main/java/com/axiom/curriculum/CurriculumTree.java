@@ -2,7 +2,10 @@ package com.axiom.curriculum;
 
 import java.util.List;
 
-/** What {@code GET /api/curriculum/tree} answers. Every list is in curriculum order, and empty when there is nothing. */
+/**
+ * What {@code GET /api/curriculum/tree} answers. Every list is in curriculum order, and empty when there is nothing.
+ * The definitions are the same for everyone; each {@code status} is the content progress of the current user.
+ */
 record CurriculumTree(List<TrackNode> tracks) {
 
     /** {@code kind} lets the client keep English apart from the technical workload (CONTEXT.md). */
@@ -15,6 +18,8 @@ record CurriculumTree(List<TrackNode> tracks) {
     record ModuleNode(long id, String slug, String title, List<TopicNode> topics) {
     }
 
-    record TopicNode(long id, String slug, String title, Difficulty difficulty, int estimatedHours) {
+    /** {@code prerequisites} has only the direct ones, each with its own status, so pending ones need no other request. */
+    record TopicNode(long id, String slug, String title, Difficulty difficulty, int estimatedHours,
+            ProgressStatus status, List<PrerequisiteRef> prerequisites) {
     }
 }
