@@ -13,6 +13,7 @@ import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.lang.ArchRule;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.repository.ListCrudRepository;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -23,11 +24,13 @@ import com.axiom.userdata.UserScopedJdbc;
 /** Domain modules reach the database only through {@link UserScopedJdbc}, so the user scope cannot be bypassed. */
 class UserScopeArchitectureTest {
 
-    /** Everything that can run SQL. Fails closed: only what is needed to read results is let through. */
+    /** Everything that can run SQL. Fails closed: only entity mapping and what reads results are let through. */
     static final DescribedPredicate<JavaClass> DIRECT_DATABASE_ACCESS =
             resideInAnyPackage("org.springframework.jdbc..", "org.springframework.data..", "org.springframework.orm..",
                     "jakarta.persistence..", "javax.sql..")
                     .and(not(belongToAnyOf(RowMapper.class, JdbcClient.MappedQuerySpec.class)))
+                    .and(not(resideInAnyPackage("org.springframework.data.annotation..",
+                            "org.springframework.data.relational.core.mapping..")))
                     .or(assignableTo(java.sql.Connection.class))
                     .or(assignableTo(java.sql.Statement.class))
                     .or(assignableTo(java.sql.DriverManager.class))
@@ -59,6 +62,7 @@ class UserScopeArchitectureTest {
     void ruleCatchesARepositoryThatSkipsTheScope() {
         assertViolation(WithJdbcClient.class);
         assertViolation(WithJdbcTemplate.class);
+        assertViolation(WithSpringData.class);
     }
 
     @Test
@@ -82,6 +86,9 @@ class UserScopeArchitectureTest {
     }
 
     record WithJdbcTemplate(JdbcTemplate jdbc) {
+    }
+
+    interface WithSpringData extends ListCrudRepository<String, Long> {
     }
 
     @SharedData("test")

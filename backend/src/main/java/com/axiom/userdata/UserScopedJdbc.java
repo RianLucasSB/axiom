@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
  *
  * <pre>{@code
  * jdbc.sql("select id, title from goals where id = :id and user_id = :currentUserId")
- *         .param("id", id).query(GoalRepository::map).optional();
+ *         .param("id", id).query(Goal.class).optional();
  * }</pre>
  *
  * <p>This catches a forgotten scope, not a wrong one: it does not parse SQL, so {@code or} conditions and joins between
@@ -81,6 +81,7 @@ public class UserScopedJdbc {
             return spec.query(mapper);
         }
 
+        /** Maps to a record, with {@code snake_case} columns to {@code camelCase} components, or to a single value. */
         public <T> JdbcClient.MappedQuerySpec<T> query(Class<T> type) {
             return spec.query(type);
         }

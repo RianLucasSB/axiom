@@ -91,7 +91,7 @@ unset AXIOM_USER_PASSWORD
 
 ## Dados do usuário
 
-Toda tabela com dados de um usuário tem uma coluna `user_id`, e o acesso a ela passa por `com.axiom.userdata.UserScopedJdbc`. Ele preenche `:currentUserId` com o usuário da sessão e recusa, antes de chegar ao banco, o SQL que não se limita a ele.
+Toda tabela com dados de um usuário tem uma coluna `user_id`, e o acesso a ela passa por `com.axiom.userdata.UserScopedJdbc`. Ele preenche `:currentUserId` com o usuário da sessão e recusa, antes de chegar ao banco, o SQL que não se limita a ele. Repositórios do Spring Data não servem para esses dados: `findById` e `findAll` não filtram por usuário.
 
 Num repositório novo:
 
@@ -99,16 +99,16 @@ Num repositório novo:
 @Repository
 class GoalRepository {
 
-    private final UserScopedJdbc jdbc; // em vez de JdbcClient
+    private final UserScopedJdbc jdbc;
 
     Optional<Goal> findById(UUID id) {
         return jdbc.sql("select id, title from goals where id = :id and user_id = :currentUserId")
-                .param("id", id).query(GoalRepository::map).optional();
+                .param("id", id).query(Goal.class).optional();
     }
 
     Goal create(String title) {
         return jdbc.sql("insert into goals (user_id, title) values (:currentUserId, :title) returning id, title")
-                .param("title", title).query(GoalRepository::map).single();
+                .param("title", title).query(Goal.class).single();
     }
 
     boolean rename(UUID id, String title) {
@@ -128,10 +128,10 @@ O que acontece se o escopo for esquecido:
 | Esquecimento | Resultado |
 |---|---|
 | SQL sem `user_id = :currentUserId` | `IllegalArgumentException` na primeira execução, sem tocar no banco |
-| repositório usando `JdbcClient`, `JdbcTemplate`, `DataSource` ou JPA direto | `UserScopeArchitectureTest` falha |
+| repositório usando Spring Data, `JdbcClient`, `JdbcTemplate`, `DataSource` ou JPA direto | `UserScopeArchitectureTest` falha |
 | código sem usuário autenticado (rota pública, thread separada, tarefa agendada) | exceção; numa requisição, `401` |
 
-**Dados que não são de ninguém**, como as definições do currículo, usam `JdbcClient` direto numa classe anotada com `@SharedData("motivo")`. Essa classe não pode tocar em tabelas com `user_id`.
+**Dados que não são de ninguém**, como as definições do currículo, usam Spring Data ou `JdbcClient` direto, num repositório anotado com `@SharedData("motivo")`. Esse repositório não pode tocar em tabelas com `user_id`.
 
 **Limites**: a verificação pega o filtro esquecido, não o filtro errado, porque não interpreta o SQL. Na revisão, confira condições com `or` (use parênteses), joins entre duas tabelas do usuário (filtre as duas), `on conflict ... do update` e o que está sob `@SharedData`.
 

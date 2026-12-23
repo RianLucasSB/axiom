@@ -1,7 +1,5 @@
 package com.axiom.example;
 
-import java.sql.ResultSet;
-import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -25,17 +23,17 @@ class ExampleRepository {
         return jdbc.sql("""
                         insert into example_books (user_id, title) values (:currentUserId, :title)
                         returning id, title""")
-                .param("title", title).query(ExampleRepository::mapBook).single();
+                .param("title", title).query(Book.class).single();
     }
 
     List<Book> findBooks() {
         return jdbc.sql("select id, title from example_books where user_id = :currentUserId order by title")
-                .query(ExampleRepository::mapBook).list();
+                .query(Book.class).list();
     }
 
     Optional<Book> findBook(UUID id) {
         return jdbc.sql("select id, title from example_books where id = :id and user_id = :currentUserId")
-                .param("id", id).query(ExampleRepository::mapBook).optional();
+                .param("id", id).query(Book.class).optional();
     }
 
     boolean renameBook(UUID id, String title) {
@@ -55,25 +53,17 @@ class ExampleRepository {
                         select b.user_id, b.id, :text from example_books b
                         where b.id = :bookId and b.user_id = :currentUserId
                         returning id, text""")
-                .param("bookId", bookId).param("text", text).query(ExampleRepository::mapPage).optional();
+                .param("bookId", bookId).param("text", text).query(Page.class).optional();
     }
 
     Optional<Page> findPage(UUID id) {
         return jdbc.sql("select id, text from example_pages where id = :id and user_id = :currentUserId")
-                .param("id", id).query(ExampleRepository::mapPage).optional();
+                .param("id", id).query(Page.class).optional();
     }
 
     boolean rewritePage(UUID id, String text) {
         return jdbc.sql("update example_pages set text = :text where id = :id and user_id = :currentUserId")
                 .param("id", id).param("text", text).update() == 1;
-    }
-
-    private static Book mapBook(ResultSet rs, int row) throws SQLException {
-        return new Book(rs.getObject("id", UUID.class), rs.getString("title"));
-    }
-
-    private static Page mapPage(ResultSet rs, int row) throws SQLException {
-        return new Page(rs.getObject("id", UUID.class), rs.getString("text"));
     }
 
     record Book(UUID id, String title) {
