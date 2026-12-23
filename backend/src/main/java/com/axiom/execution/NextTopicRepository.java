@@ -22,12 +22,20 @@ class NextTopicRepository {
      * The first Topic, in curriculum order, that is not done and has every direct prerequisite done. One for the
      * technical tracks and one for English, which is planned on its own (CONTEXT.md): sharing a single suggestion would
      * hide English until the technical curriculum ends.
+     *
+     * <p>Without a status chosen by the user, a started Activity puts the Topic in progress, as everywhere else (see
+     * the module's README).
      */
     List<NextTopic> findAll() {
         return jdbc.sql("""
                         select distinct on (lt.kind)
                                t.id, t.slug, t.title, lt.kind as track_kind, lt.title as track_title,
-                               coalesce(p.status = 'IN_PROGRESS', false) as in_progress
+                               case when p.status is not null then p.status = 'IN_PROGRESS'
+                                    else exists (
+                                        select 1 from user_activity_statuses us join activities a on a.id = us.activity_id
+                                        where a.topic_id = t.id and us.user_id = :currentUserId
+                                          and us.status <> 'NOT_STARTED')
+                               end as in_progress
                         from topics t
                         join modules m on m.id = t.module_id
                         join skills s on s.id = m.skill_id

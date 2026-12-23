@@ -11,7 +11,23 @@ Migration: `V9__activities.sql`. `GET /api/topics/{slug}/activities` lista as Ac
 - `activities` não tem `user_id` nem `status`. As linhas vêm do currículo, que é igual para todos, e copiá-las por usuário obrigaria cada mudança do currículo a atualizar todas as cópias.
 - `user_activity_statuses` guarda o que é pessoal: o status (`NOT_STARTED`, `IN_PROGRESS`, `DONE`), por `(user_id, activity_id)`, lido só por `UserScopedJdbc`. Sem linha, a Activity está `NOT_STARTED`.
 - O status é progresso de conteúdo. Nada aqui escreve Evidence ou Mastery (ADR-0003).
+- `PUT /api/activities/{id}/status` com `{"status": "NOT_STARTED" | "IN_PROGRESS" | "DONE"}` responde 200 com `{"status"}`; `400 invalid_request` para corpo, status ou id inválido; `404 not_found` se a Activity não existe. Qualquer status pode seguir qualquer outro. As Tasks da Activity não mudam.
 - Ainda não existe Activity criada por um usuário. Quando existir (AXI-43), ela precisa de dono, e a listagem, de filtrar por ele.
+
+### Decisão: a Activity coloca o Topic em andamento, mas nunca o conclui
+
+Sem status marcado pelo usuário, o Topic aparece `in_progress` enquanto alguma Activity dele estiver `IN_PROGRESS` ou `DONE`. Isso é calculado na leitura pelo módulo [`curriculum`](../curriculum/README.md#progresso-do-usuário) e nunca é gravado.
+
+| Situação | Progresso do Topic |
+|---|---|
+| Concluir uma Activity, pela tela ou por uma Task | `in_progress` |
+| Concluir todas | Continua `in_progress`. Concluir o Topic é decisão do usuário. |
+| Reabrir a única Activity iniciada | Volta a `not_started` |
+| Reabrir só a Task | Não muda, porque a Activity continua `DONE` |
+| O usuário já marcou um status no Topic, qualquer que seja | Vale o que ele marcou |
+
+- **Por que calcular, e não gravar**: uma regra só cobre a tela e as Tasks, um clique errado se desfaz reabrindo a Activity, e este módulo não escreve em tabela de outro.
+- **O custo**: `startedAt` vem `null` nesse caso, porque o status da Activity não guarda data.
 
 ### Decisão: Activities mínimas geradas dos recursos primários
 
@@ -52,10 +68,10 @@ Migration: `V13__tasks.sql`. Uma Task é um item do checklist de um dia (FR-08).
 | Remover a Task, concluída ou não | Nenhum. |
 | Adicionar ao dia uma Activity já `DONE` | Nenhum. A Task nasce `PENDING`, por exemplo para rever o conteúdo. |
 
-- **Por que reabrir não desfaz**: a mesma Activity pode estar em vários dias e pode ser concluída fora do plano. A Task não sabe se foi ela que a concluiu, e desfazer apagaria progresso registrado por outro caminho. O custo: quem marca uma Task por engano precisa reabrir também a Activity, o que só será possível com a AXI-42.
+- **Por que reabrir não desfaz**: a mesma Activity pode estar em vários dias e pode ser concluída fora do plano. A Task não sabe se foi ela que a concluiu, e desfazer apagaria progresso registrado por outro caminho. O custo: quem marca uma Task por engano precisa reabrir também a Activity, no Topic Detail.
 - **O contrário não acontece**: mudar o status da Activity não altera as Tasks dela.
-- **Um lugar só grava o status da Activity**: `ActivityRepository.saveStatus`. A AXI-42 deve usar o mesmo método.
-- É progresso de conteúdo: nada aqui escreve Evidence, Mastery ou o progresso do Topic (ADR-0003).
+- **Um lugar só grava o status da Activity**: `ActivityRepository.saveStatus`, usado pelas Tasks e pelo `PUT` de status.
+- É progresso de conteúdo: nada aqui escreve Evidence, Mastery ou o progresso do Topic (ADR-0003). O progresso do Topic só [reflete](#decisão-a-activity-coloca-o-topic-em-andamento-mas-nunca-o-conclui) a Activity na leitura.
 
 ### Outras decisões
 

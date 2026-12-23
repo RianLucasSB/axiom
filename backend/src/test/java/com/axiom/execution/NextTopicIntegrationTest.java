@@ -100,6 +100,19 @@ class NextTopicIntegrationTest {
     }
 
     @Test
+    void aStartedActivityPutsTheTopicInProgressUnlessTheUserChoseAStatus() throws Exception {
+        long read = jdbc.queryForObject("select id from activities where title = 'Read'", Long.class);
+        assertThat(JsonPath.<Boolean>read(next(ana), "$.topics[0].inProgress")).isFalse();
+
+        assertThat(ana.put("/api/activities/" + read + "/status", "{\"status\":\"DONE\"}").statusCode()).isEqualTo(200);
+        assertThat(JsonPath.<Boolean>read(next(ana), "$.topics[0].inProgress")).isTrue();
+        assertThat(JsonPath.<Boolean>read(next(TestUsers.signIn(context, port)), "$.topics[0].inProgress")).isFalse();
+
+        progress("next-base", "not_started");
+        assertThat(JsonPath.<Boolean>read(next(ana), "$.topics[0].inProgress")).isFalse();
+    }
+
+    @Test
     void nothingIsSuggestedWhenEverythingIsDone() throws Exception {
         for (String slug : List.of("next-base", "next-blocked", "next-speaking")) {
             progress(slug, "done");
