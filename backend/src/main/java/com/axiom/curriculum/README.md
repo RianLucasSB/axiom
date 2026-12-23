@@ -60,6 +60,8 @@ Sem linha na tabela, o Topic está `not_started`. O banco recusa timestamps que 
 
 **Progresso não é Mastery** (ADR-0003): esta escrita só altera `user_topic_progress`. O `TopicProgressIntegrationTest` registra toda tabela escrita durante a requisição e falha se aparecer outra, inclusive tabelas criadas no futuro.
 
+`GET /api/curriculum/progress` responde `{"tracks": [{id, slug, title, kind, doneTopics, totalTopics}]}`, na ordem do currículo. Só Topics `done` contam. Trilhas sem progresso, ou sem Topics, também vêm, com zero. Não há total geral, porque o Inglês nunca se soma às trilhas técnicas (`CONTEXT.md`), nem Mastery (ADR-0003). O percentual é calculado pelo cliente.
+
 ## Edição manual
 
 `CurriculumEditController` → `CurriculumEditor`. Endpoints e erros em [`backend/README.md`](../../../../../../README.md#editar-o-currículo).
