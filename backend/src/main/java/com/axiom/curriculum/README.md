@@ -60,6 +60,21 @@ Sem linha na tabela, o Topic está `not_started`. O banco recusa timestamps que 
 
 **Progresso não é Mastery** (ADR-0003): esta escrita só altera `user_topic_progress`. O `TopicProgressIntegrationTest` registra toda tabela escrita durante a requisição e falha se aparecer outra, inclusive tabelas criadas no futuro.
 
+## Leitura
+
+`CurriculumReadController` → `CurriculumReader`, só com `select`. Todo item traz `id` e `slug`.
+
+- `GET /api/curriculum/tree`: `{"tracks": [{id, slug, title, kind, skills: [{id, slug, title, description, modules: [{id, slug, title, topics: [{id, slug, title, difficulty, estimatedHours}]}]}]}]}`. Níveis sem filhos vêm com lista vazia, e sem currículo importado `tracks` é `[]`.
+- `GET /api/topics/{slug}`: `{id, slug, title, difficulty, estimatedHours, learningTrack: {id, slug, title, kind}, skill, module, learningObjectives: [{id, description}], learningResources: [{id, type, title, url, priority, notes}], prerequisites: [{id, slug, title}]}`. `url` e `notes` podem ser `null`.
+
+| Escolha | Motivo |
+|---|---|
+| Enums em maiúsculas, com o nome gravado no banco | Igual a Goals e Activities. |
+| Ordem pela posição nas listas, sem expor `sort_order` | O cliente não precisa reordenar. Pré-requisitos não têm ordem própria e seguem a do currículo. |
+| Só pré-requisitos diretos | É o que o YAML declara. |
+| Uma transação `REPEATABLE READ` por leitura | São várias consultas: sem isso, uma importação simultânea poderia aparecer pela metade. |
+| Sem progresso nem Mastery | A resposta é a definição compartilhada, igual para todos. Expor o estado do usuário fica fora da AXI-17. |
+
 ## Importador
 
 `CurriculumImportCommand` (comando `import-curriculum`) → `CurriculumFiles` (lê e valida os YAMLs) → `CurriculumImporter` (grava, em uma transação) → `ImportReport`.
