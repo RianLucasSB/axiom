@@ -205,6 +205,8 @@ class MasteryProjectionIntegrationTest {
 
     @Test
     void simultaneousRecordingsEndInTheStateOfTheLatestEvidence() throws Exception {
+        // Login clears the CSRF token. Get the new one now, or each thread would fetch its own and overwrite the others'.
+        read(ana);
         List<String> answers = List.of("never_seen", "seen_not_mastered", "partially_mastered", "well_mastered");
         List<Callable<State>> requests = new ArrayList<>();
         for (int i = 0; i < 20; i++) {
