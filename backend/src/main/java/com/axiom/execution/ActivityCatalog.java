@@ -28,6 +28,15 @@ class ActivityCatalog {
                 .param("id", activityId).query(String.class).optional();
     }
 
+    Optional<Long> findTopicId(String slug) {
+        return jdbc.sql("select id from topics where slug = :slug").param("slug", slug).query(Long.class).optional();
+    }
+
+    Optional<Long> findTopicIdByActivity(long activityId) {
+        return jdbc.sql("select topic_id from activities where id = :id")
+                .param("id", activityId).query(Long.class).optional();
+    }
+
     /**
      * Creates one Activity per primary Learning Resource and updates the ones whose resource or Topic changed. The
      * hours of a Topic are split evenly among its primary resources, which have no duration of their own. Never

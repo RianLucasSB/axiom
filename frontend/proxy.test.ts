@@ -7,7 +7,7 @@ import { config, proxy } from "./proxy";
 const matches = (url: string) => unstable_doesMiddlewareMatch({ config, nextConfig: {}, url });
 
 describe("proxy", () => {
-  it.each(["/", "/dashboard", "/roadmap", "/topics/x", "/session/1", "/goals"])(
+  it.each(["/", "/dashboard", "/roadmap", "/topics/x", "/session/1", "/goals", "/onboarding"])(
     "protege %s",
     (url) => expect(matches(url)).toBe(true),
   );

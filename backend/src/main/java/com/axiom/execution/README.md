@@ -54,3 +54,18 @@ Migration: `V13__tasks.sql`. Uma Task é um item do checklist de um dia (FR-08).
 | Cada Activity entra uma vez por dia (`unique`) | Evita duplicata por clique repetido. Em outro dia ela pode entrar de novo. Tasks avulsas podem se repetir. |
 | O cliente sempre envia a data | O dia é o do calendário do usuário; o servidor não precisa adivinhar o "hoje" dele. |
 | A semana vai de segunda a domingo | Padrão ISO 8601. |
+
+## Study Sessions
+
+Migration: `V11__study_sessions.sql`. Endpoints em [`backend/README.md`](../../../../../../README.md#study-sessions).
+
+| Regra | Motivo |
+|---|---|
+| Começa de um Topic ou de uma Activity, e `topic_id` é sempre gravado | A Activity já determina o Topic. Gravá-lo preserva o histórico se a Activity mudar de Topic. |
+| Uma sessão `IN_PROGRESS` por usuário, garantida por índice único parcial | Uma consulta antes do `insert` deixaria passar duas requisições simultâneas. |
+| Início, fim e duração vêm do relógio do banco | O cliente não informa horários. |
+| Duração em minutos inteiros, arredondada para baixo | Uma sessão de menos de um minuto grava 0. `started_at` e `ended_at` guardam o valor exato. |
+| Duração planejada opcional, sem valor padrão | Não se inventa um plano que o usuário não fez. |
+| Concluir a sessão não muda o status da Activity nem do Topic | Tempo de estudo não é conclusão de conteúdo, nem Evidence (ADR-0003). |
+
+Pausar e retomar (AXI-45) ainda não existe: falta acrescentar `PAUSED` ao check de status e o tempo acumulado.

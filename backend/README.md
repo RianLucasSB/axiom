@@ -59,7 +59,7 @@ Todo endpoint exige sessão, exceto `/api/health` e os de login. Sem sessão, a 
 |---|---|
 | `POST /api/auth/login` | `{"email","password"}` → 200 com o usuário; 401 `invalid_credentials`; 429 `too_many_attempts` (5 tentativas por conta ou 20 por IP em 15 min) |
 | `POST /api/auth/logout` | encerra a sessão no servidor → 204 |
-| `GET /api/me` | usuário da sessão |
+| `GET /api/me` | usuário da sessão. `onboardingRequired` é `true` enquanto ele não tiver nenhuma Evidence (ADR-0002); é calculado a cada leitura, não há flag gravada |
 | `GET /api/auth/methods` | métodos de login ligados neste ambiente |
 | `GET /api/oauth2/authorization/google` | inicia o login com Google |
 | `POST /api/auth/google/link` | `{"password"}`: confirma o vínculo quando o e-mail do Google já tem conta com senha |
@@ -95,6 +95,7 @@ unset AXIOM_USER_PASSWORD
 |---|---|
 | `GET /api/curriculum/tree` | `{"tracks":[...]}`: Learning Track → Skill → Module → Topic, na ordem do currículo, com o `status` do usuário em cada Topic e nos pré-requisitos diretos dele |
 | `GET /api/topics/{slug}` | o Topic com trilha, Skill, Module, objetivos, recursos, pré-requisitos diretos e o progresso do usuário; 404 `not_found` |
+| `GET /api/curriculum/progress` | Topics concluídos pelo usuário e total de Topics, por Learning Track |
 
 Formato das respostas no [README do módulo](src/main/java/com/axiom/curriculum/README.md#leitura).
 
@@ -145,6 +146,14 @@ Erros: 400 `invalid_request` ou `invalid_activity` (Activity inexistente); 404 `
 | 409 `in_use` | exclusão de item com filhos ou com dados de algum usuário |
 
 Os 409 trazem também `message`, com a explicação. As regras de exclusão estão no [README do módulo](src/main/java/com/axiom/curriculum/README.md#edição-manual).
+## Study Sessions
+
+| Endpoint | O que faz |
+|---|---|
+| `POST /api/sessions` | inicia → 201 com a sessão `in_progress`; 409 `session_already_in_progress` se já houver uma |
+| `POST /api/sessions/{id}/finish` | conclui → 200 com `endedAt` e `actualDurationMinutes`; 409 `session_not_in_progress`; 404 `not_found` |
+
+Corpo do `POST /api/sessions`: `topicSlug` ou `activityId` (exatamente um) e, opcional, `plannedDurationMinutes` (1 a 1440). Erros: 400 `invalid_topic`, `invalid_activity` ou `invalid_request`.
 
 ## Dados do usuário
 
@@ -230,9 +239,10 @@ src/main/java/com/axiom/
   curriculum/             Learning Tracks, Skills, Modules, Topics, Prerequisites, Learning Resources
   execution/              Activities, Study Sessions, Routine Availability
   knowledge/              Study Notes
+  assessment/             Evidence, Mastery State, Diagnostic
 ```
 
-O módulo `curriculum` tem [README próprio](src/main/java/com/axiom/curriculum/README.md), com o desenho físico das tabelas e a decisão de manter o currículo compartilhado entre usuários. O módulo `execution` também tem [README](src/main/java/com/axiom/execution/README.md), com a geração das Activities e a separação entre definição compartilhada e status do usuário.
+O módulo `curriculum` tem [README próprio](src/main/java/com/axiom/curriculum/README.md), com o desenho físico das tabelas e a decisão de manter o currículo compartilhado entre usuários. O módulo `execution` também tem [README](src/main/java/com/axiom/execution/README.md), com a geração das Activities e a separação entre definição compartilhada e status do usuário. O módulo `assessment` tem [README](src/main/java/com/axiom/assessment/README.md) com a API e as regras da projeção de Mastery.
 
 Os termos seguem o glossário em [`CONTEXT.md`](../CONTEXT.md).
 
@@ -248,6 +258,7 @@ Os testes que sobem o contexto Spring usam `TestcontainersConfiguration`: um Pos
 |---|---|
 | `persistence.FlywayBaselineIntegrationTest` | roda contra Postgres real; a baseline está em `flyway_schema_history` |
 | `identity.PasswordLoginIntegrationTest` | login, `/api/me`, logout, CSRF, limite de tentativas, expiração, reset de senha e ausência de credenciais nos logs |
+| `identity.OnboardingIntegrationTest` | `onboardingRequired` no login e em `/api/me`: vem só da Evidence do próprio usuário e nenhuma requisição o altera |
 | `identity.GoogleLoginIntegrationTest` | login com Google contra um provedor OIDC local (`FakeGoogle`); não substitui a verificação manual com o Google real |
 | `curriculum.CurriculumSchemaIntegrationTest` | entidades do currículo gravam e leem; slugs únicos, FKs e checks são impostos pelo banco |
 | `curriculum.TopicDetailsSchemaIntegrationTest` | pré-requisitos, objetivos e recursos gravam e leem; auto-referência, duplicatas e `type`/`priority` inválidos são rejeitados pelo banco |
@@ -257,10 +268,15 @@ Os testes que sobem o contexto Spring usam `TestcontainersConfiguration`: um Pos
 | `curriculum.CurriculumEditIntegrationTest` | criação, edição e exclusão de Skill, Module e Topic via HTTP; slug duplicado e exclusão de item em uso respondem 409, inclusive para tabelas desconhecidas, sem apagar nada |
 | `admin.AdminCommandRunnerTest` | só o comando pedido roda; comando desconhecido falha |
 | `curriculum.TopicProgressIntegrationTest` | transições de status e timestamps, erros, isolamento por usuário, e que mudar o progresso não escreve em nenhuma outra tabela (Mastery/Evidence) |
+| `curriculum.TrackProgressIntegrationTest` | Topics concluídos e total por Learning Track, só `done`, isolado por usuário e sem Mastery na resposta, via HTTP |
 | `goals.GoalApiIntegrationTest` | seed dos Career Tracks, CRUD de Goal, validação e isolamento entre usuários, via HTTP |
 | `persistence.EvidenceSchemaIntegrationTest` | `update`, `delete` e `truncate` em `evidence` falham; excluir o usuário leva a Evidence junto; `last_evidence_id` só aceita Evidence do mesmo usuário e Skill |
+| `assessment.MasteryRulesTest` | tabela de decisão da projeção de Mastery |
+| `assessment.MasteryProjectionIntegrationTest` | registrar Evidence recalcula o Mastery na mesma transação; concluir Topics e Activities não o altera; erros, isolamento e registros simultâneos |
+| `MasteryWriteArchitectureTest` | só `MasteryProjection` escreve `evidence` e `user_skill_mastery`; nenhum método não privado recebe um Mastery State |
 | `execution.ActivityIntegrationTest` | geração idempotente a partir dos recursos primários; `GET /api/topics/{slug}/activities` em ordem de prioridade, com o status isolado por usuário |
 | `execution.TaskIntegrationTest` | plano por dia e por semana; Task vinculada e avulsa; concluir a Task conclui a Activity sem escrever em Mastery, Evidence ou progresso do Topic; validação e isolamento entre usuários, via HTTP |
+| `execution.StudySessionIntegrationTest` | iniciar e concluir sessões, duração calculada, conflito com sessão ativa (inclusive em requisições simultâneas) e isolamento por usuário |
 | `AxiomApplicationTests` | o contexto Spring sobe sem erro |
 | `health.HealthEndpointTest` | sobe o servidor em porta aleatória; `GET /api/health` responde 200 com `{"status":"UP"}` |
 | `ModuleBoundariesTest` | nenhum módulo de domínio depende de outro |

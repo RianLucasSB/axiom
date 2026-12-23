@@ -56,10 +56,12 @@ app/
   auth.ts             chamadas de login, logout e /api/me
   (app)/              páginas que exigem sessão
     app-shell.tsx     menu, usuário logado e verificação da sessão em /api/me
+    onboarding/       primeiro acesso; o app-shell traz para cá quem não tem Evidence
     goals/            lista, criação, edição e exclusão de Goals
+    dashboard/        a página só compõe cards; cada card busca os próprios dados
     roadmap/          árvore Learning Track → Skill → Module → Topic, somente leitura,
                       com aviso de pré-requisitos pendentes
-    dashboard/ topics/[slug]/ session/[id]/   (placeholders)
+    topics/[slug]/ session/[id]/   (placeholders)
   (public)/           páginas sem sessão
     login/            tela de login (e-mail/senha e Google)
     demo/markdown-editor/   demonstração do editor (/demo/markdown-editor)
