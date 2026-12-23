@@ -15,3 +15,13 @@ export async function previewMastery(
   const previews = (await response.json()) as { skill: string; state: MasteryState }[];
   return new Map(previews.map(({ skill, state }) => [skill, state]));
 }
+
+/**
+ * Grava uma Evidence por Skill, todas ou nenhuma. Lança em qualquer falha. Repetir é seguro: o
+ * backend ignora a resposta igual à última já gravada.
+ */
+export async function confirmDiagnostic(answers: DiagnosticAnswers): Promise<void> {
+  const path = "/api/diagnostic";
+  const response = await send("POST", path, { answers });
+  if (!response.ok) throw new Error(`${path} respondeu HTTP ${response.status}`);
+}

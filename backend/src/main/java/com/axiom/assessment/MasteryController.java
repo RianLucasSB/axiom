@@ -1,9 +1,9 @@
 package com.axiom.assessment;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -53,21 +53,38 @@ class MasteryController {
      */
     @PostMapping("/api/diagnostic/preview")
     ResponseEntity<Object> previewDiagnostic(@RequestBody DiagnosticAnswers body) {
-        if (body.answers() == null || body.answers().isEmpty()) {
+        return withValidAnswers(body, answers -> answers.stream()
+                .map(answer -> new MasteryPreview(answer.skill(), MasteryRules.fromDiagnostic(answer.answer())))
+                .toList());
+    }
+
+    /**
+     * Confirms the Diagnostic: all the answers are recorded, or none. Safe to repeat, because only an answer that
+     * differs from the user's latest one for that Skill is recorded. Responds with the resulting Mastery of the answered
+     * Skills, in the order of the curriculum.
+     */
+    @PostMapping("/api/diagnostic")
+    ResponseEntity<Object> confirmDiagnostic(@RequestBody DiagnosticAnswers body) {
+        return withValidAnswers(body, answers -> {
+            mastery.confirmDiagnostic(answers);
+            return mastery.findAll().stream().filter(found -> body.answers().containsKey(found.skill())).toList();
+        });
+    }
+
+    private ResponseEntity<Object> withValidAnswers(DiagnosticAnswers body,
+            Function<List<SkillAnswer>, Object> action) {
+        if (body.answers() == null || body.answers().isEmpty()
+                || body.answers().values().stream().anyMatch(answer -> DiagnosticAnswer.fromApiName(answer).isEmpty())) {
             return error(HttpStatus.BAD_REQUEST, "invalid_request");
         }
-        List<MasteryPreview> previews = new ArrayList<>();
-        for (Map.Entry<String, String> entry : body.answers().entrySet()) {
-            Optional<DiagnosticAnswer> answer = DiagnosticAnswer.fromApiName(entry.getValue());
-            if (answer.isEmpty()) {
-                return error(HttpStatus.BAD_REQUEST, "invalid_request");
-            }
-            previews.add(new MasteryPreview(entry.getKey(), MasteryRules.fromDiagnostic(answer.get())));
-        }
-        if (!skills.findAllSlugs().containsAll(body.answers().keySet())) {
+        Map<String, Long> ids = skills.findIdsBySlug();
+        if (!ids.keySet().containsAll(body.answers().keySet())) {
             return error(HttpStatus.BAD_REQUEST, "invalid_skill");
         }
-        return ResponseEntity.ok(previews);
+        return ResponseEntity.ok(action.apply(body.answers().entrySet().stream()
+                .map(entry -> new SkillAnswer(ids.get(entry.getKey()), entry.getKey(),
+                        DiagnosticAnswer.fromApiName(entry.getValue()).orElseThrow()))
+                .toList()));
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
