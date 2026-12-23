@@ -163,6 +163,15 @@ Corpo do `POST /api/sessions`: `topicSlug` ou `activityId` (exatamente um) e, op
 ## Próximas atividades
 
 `GET /api/activities/next` responde `{"topics":[...]}` com no máximo um Topic das trilhas técnicas e um do Inglês, o motivo e as Activities pendentes de cada um. Regra no [README do módulo](src/main/java/com/axiom/execution/README.md#próximas-atividades).
+## Study Notes
+
+| Endpoint | O que faz |
+|---|---|
+| `GET /api/notes` | notas do usuário, da mais recente para a mais antiga; filtros opcionais e combináveis: `?topicSlug=` e `?studySessionId=` |
+| `POST /api/notes` | cria → 201 com `id`, `type`, `content`, `topicSlug`, `studySessionId` e `createdAt` |
+| `GET`, `PUT`, `DELETE /api/notes/{id}` | lê, edita (200) e exclui (204); 404 `not_found` |
+
+Corpo do `POST`: `{"topicSlug","studySessionId","type","content"}`, com ao menos um entre `topicSlug` e `studySessionId`. A nota de uma sessão recebe também o Topic dela. O `PUT` troca só `type` e `content`. `type` é `summary`, `explanation`, `question` ou `example`; `content` é markdown, com até 20.000 caracteres. Erros 400: `topic_or_session_required`, `invalid_topic` (inexistente ou diferente do da sessão), `invalid_study_session`, `content_too_long` ou `invalid_request`. As regras estão no [README do módulo](src/main/java/com/axiom/knowledge/README.md).
 
 ## Dados do usuário
 
@@ -251,7 +260,7 @@ src/main/java/com/axiom/
   assessment/             Evidence, Mastery State, Diagnostic
 ```
 
-O módulo `curriculum` tem [README próprio](src/main/java/com/axiom/curriculum/README.md), com o desenho físico das tabelas e a decisão de manter o currículo compartilhado entre usuários. O módulo `execution` também tem [README](src/main/java/com/axiom/execution/README.md), com a geração das Activities e a separação entre definição compartilhada e status do usuário. O módulo `assessment` tem [README](src/main/java/com/axiom/assessment/README.md) com a API e as regras da projeção de Mastery.
+O módulo `curriculum` tem [README próprio](src/main/java/com/axiom/curriculum/README.md), com o desenho físico das tabelas e a decisão de manter o currículo compartilhado entre usuários. O módulo `execution` também tem [README](src/main/java/com/axiom/execution/README.md), com a geração das Activities e a separação entre definição compartilhada e status do usuário. O módulo `assessment` tem [README](src/main/java/com/axiom/assessment/README.md) com a API e as regras da projeção de Mastery. O módulo `knowledge` tem [README](src/main/java/com/axiom/knowledge/README.md), com as regras das Study Notes e o que as protege numa exclusão.
 
 Os termos seguem o glossário em [`CONTEXT.md`](../CONTEXT.md).
 
@@ -288,6 +297,7 @@ Os testes que sobem o contexto Spring usam `TestcontainersConfiguration`: um Pos
 | `execution.NextTopicIntegrationTest` | Topic com pré-requisito pendente não é sugerido e aparece quando ele é concluído; Inglês sugerido à parte; isolamento por usuário, via HTTP |
 | `execution.TaskIntegrationTest` | plano por dia e por semana; Task vinculada e avulsa; concluir a Task conclui a Activity sem escrever em Mastery, Evidence ou progresso do Topic; validação e isolamento entre usuários, via HTTP |
 | `execution.StudySessionIntegrationTest` | iniciar, pausar, retomar e concluir sessões, duração sem as pausas com relógio controlado, conflito com sessão ativa (inclusive em requisições simultâneas) e isolamento por usuário |
+| `knowledge.StudyNoteIntegrationTest` | CRUD de Study Notes, filtros por Topic e por sessão, validação, isolamento por usuário, exclusão de Topic e de sessão com notas, e que uma nota não escreve em nenhuma outra tabela |
 | `AxiomApplicationTests` | o contexto Spring sobe sem erro |
 | `health.HealthEndpointTest` | sobe o servidor em porta aleatória; `GET /api/health` responde 200 com `{"status":"UP"}` |
 | `ModuleBoundariesTest` | nenhum módulo de domínio depende de outro |
