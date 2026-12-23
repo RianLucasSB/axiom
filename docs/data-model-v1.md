@@ -22,9 +22,9 @@ Por decisão de escopo (PRD seção 15): **o desenho físico (tipos de coluna, �
 - **Skill** — id, learning_track_id, slug, title, description, order
 - **Module** — id, skill_id, slug, title, order
 - **Topic** — id, module_id, slug, title, difficulty, estimated_hours, order
-- **TopicPrerequisite** — topic_id, prerequisite_topic_id *(muitos-para-muitos em Topic)*
-- **LearningObjective** — id, topic_id, description
-- **LearningResource** — id, topic_id, type, title, url, priority, notes
+- **TopicPrerequisite** — topic_id, prerequisite_topic_id *(muitos-para-muitos em Topic, sem auto-referência)*
+- **LearningObjective** — id, topic_id, description, order
+- **LearningResource** — id, topic_id, type (course | book | video | article | docs | practice), title, url (nullable), priority (primary | complementary | practice), notes, order
 
 Estas entidades são o destino natural dos arquivos em `curriculum/*/topics.yaml` — a importação inicial os popula.
 
