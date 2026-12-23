@@ -100,6 +100,29 @@ unset AXIOM_USER_PASSWORD
 
 Corpo do `POST` e do `PUT`: `{"title","description","priority","targetDate","careerTrackId"}`. `description` e `targetDate` são opcionais, e o `PUT` apaga o que não vier. `priority` é `HIGH`, `MEDIUM` ou `LOW`; `targetDate` é `AAAA-MM-DD`. Erros: 400 `invalid_career_track` (Career Track ausente ou inexistente) ou `invalid_request`.
 
+## Editar o currículo
+
+| Endpoint | Corpo |
+|---|---|
+| `POST /api/skills` | `{"learningTrackSlug","slug","title","description"}` |
+| `POST /api/modules` | `{"skillSlug","slug","title"}` |
+| `POST /api/topics` | `{"moduleSlug","slug","title","difficulty","estimatedHours"}` |
+| `PUT /api/skills/{slug}`, `/api/modules/{slug}`, `/api/topics/{slug}` | os mesmos campos, sem o pai e o `slug`, que não mudam e são ignorados se vierem |
+| `DELETE` nos mesmos caminhos do `PUT` | — |
+
+`POST` responde 201 e `PUT` 200, com o item; `DELETE`, 204. O item novo entra no fim do pai. `description` é opcional, e o `PUT` a apaga se ela não vier. `difficulty` é `FOUNDATIONAL`, `INTERMEDIATE` ou `ADVANCED`; `estimatedHours` é um inteiro de 1 a 1000.
+
+| Erro | Quando |
+|---|---|
+| 400 `invalid_request` | corpo ou valor inválido |
+| 400 `invalid_learning_track`, `invalid_skill`, `invalid_module` | o pai não existe |
+| 404 `not_found` | o item não existe |
+| 409 `slug_taken` | outro item do mesmo tipo já usa o slug |
+| 409 `topic_is_prerequisite` | exclusão de Topic que é pré-requisito; `dependents` lista quem depende dele |
+| 409 `in_use` | exclusão de item com filhos ou com dados de algum usuário |
+
+Os 409 trazem também `message`, com a explicação. As regras de exclusão estão no [README do módulo](src/main/java/com/axiom/curriculum/README.md#edição-manual).
+
 ## Dados do usuário
 
 Toda tabela com dados de um usuário tem uma coluna `user_id`, e o acesso a ela passa por `com.axiom.userdata.UserScopedJdbc`. Ele preenche `:currentUserId` com o usuário da sessão e recusa, antes de chegar ao banco, o SQL que não se limita a ele. Repositórios do Spring Data não servem para esses dados: `findById` e `findAll` não filtram por usuário.
@@ -167,6 +190,7 @@ O diretório padrão é `../curriculum`; use `--curriculum-dir=<caminho>` para o
 - **Tudo ou nada**: qualquer problema nos arquivos (pré-requisito inexistente, ciclo, tópico fora de um módulo...) encerra o comando com código diferente de zero, lista todos os problemas encontrados naquela etapa da validação e não altera o banco.
 - **Idempotente**: rodar de novo só atualiza o que mudou, mantendo os ids.
 - **Nunca exclui**: o que saiu dos YAMLs continua no banco e aparece no relatório como `missing`. A exclusão, se for o caso, é manual.
+- **Sobrescreve edições manuais**: nas linhas que estão nos YAMLs, valem os YAMLs. Um item deles que foi excluído pela API volta. Itens criados só pela API não são tocados.
 
 Um comando novo é um bean que implementa `com.axiom.admin.AdminCommand`, no módulo a que pertence.
 
@@ -206,6 +230,7 @@ Os testes que sobem o contexto Spring usam `TestcontainersConfiguration`: um Pos
 | `curriculum.TopicDetailsSchemaIntegrationTest` | pré-requisitos, objetivos e recursos gravam e leem; auto-referência, duplicatas e `type`/`priority` inválidos são rejeitados pelo banco |
 | `curriculum.CurriculumFilesTest` | leitura e validação dos YAMLs; cada tipo de erro é relatado com arquivo e item |
 | `curriculum.CurriculumImportIntegrationTest` | importa os YAMLs reais duas vezes sem mudar nada na segunda; atualizações mantêm os ids; o que saiu do YAML fica no banco e no relatório |
+| `curriculum.CurriculumEditIntegrationTest` | criação, edição e exclusão de Skill, Module e Topic via HTTP; slug duplicado e exclusão de item em uso respondem 409, inclusive para tabelas desconhecidas, sem apagar nada |
 | `admin.AdminCommandRunnerTest` | só o comando pedido roda; comando desconhecido falha |
 | `curriculum.TopicProgressIntegrationTest` | transições de status e timestamps, erros, isolamento por usuário, e que mudar o progresso não escreve em nenhuma outra tabela (Mastery/Evidence) |
 | `goals.GoalApiIntegrationTest` | seed dos Career Tracks, CRUD de Goal, validação e isolamento entre usuários, via HTTP |
