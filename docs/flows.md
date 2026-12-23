@@ -8,7 +8,7 @@ Wireframes aqui são esquemáticos (texto/ASCII), para validar a forma da inform
 
 **Objetivo:** no primeiro acesso, o usuário autenticado faz o Diagnostic antes de ver qualquer plano, para que o Dashboard já abra com Mastery State real por Skill em vez de tudo como `Not Started` sem fundamento.
 
-**Gatilho:** primeiro login. Pode ser refeito manualmente depois (ex.: quando novas Skills são adicionadas ao currículo).
+**Gatilho:** primeiro login. Pode ser refeito manualmente depois (ex.: quando novas Skills são adicionadas ao currículo), em **Roadmap → Refazer o Diagnostic**: o questionário vem com as últimas respostas, Skill nunca respondida aparece sem resposta e não bloqueia, e só o que mudou gera Evidence nova.
 
 ```
 ┌─ Onboarding ──────────────────────────────┐

@@ -60,8 +60,9 @@ app/
                       onboarding.tsx lista os passos; os visitados ficam montados.
                       O resumo pede o Mastery inicial a POST /api/diagnostic/preview, e a
                       confirmação grava tudo com POST /api/diagnostic
-    diagnostic/       questionário do Diagnostic (sem rota): recebe o currículo e as
-                      respostas, devolve as respostas; não busca nem grava
+    diagnostic/       refazer o Diagnostic (aberto pelo Roadmap): parte de GET /api/diagnostic,
+                      reusa os passos do onboarding e envia só o que mudou.
+                      questionnaire.tsx, usado nos dois, não busca nem grava
     goals/            lista, criação, edição e exclusão de Goals
     dashboard/        a página só compõe cards; cada card busca os próprios dados
     plan/             plano do dia; o dia vem de ?date=AAAA-MM-DD e, sem ele, é hoje no
