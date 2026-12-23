@@ -43,11 +43,9 @@ class ActivityController {
         if (status.isEmpty()) {
             return error(HttpStatus.BAD_REQUEST, "invalid_request");
         }
-        if (catalog.findTitle(id).isEmpty()) {
-            return error(HttpStatus.NOT_FOUND, "not_found");
-        }
-        activities.saveStatus(id, status.get());
-        return ResponseEntity.ok(new StatusResponse(status.get()));
+        return activities.saveStatus(id, status.get())
+                ? ResponseEntity.ok(new StatusResponse(status.get()))
+                : error(HttpStatus.NOT_FOUND, "not_found");
     }
 
     /** The body cannot be read, or the id is not a number. */

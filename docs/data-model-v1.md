@@ -46,10 +46,11 @@ Regra: `UserSkillMastery.state` só é recalculado quando uma nova `Evidence` é
 
 ## Learning Execution
 
-- **Activity** — id, topic_id, learning_resource_id (nullable), type, title, estimated_duration_minutes, priority (high | medium | low), order *(compartilhada, gerada dos recursos primários)*
+- **Activity** — id, user_id (nullable), topic_id, learning_resource_id (nullable), type, title, estimated_duration_minutes, priority (high | medium | low), order *(sem `user_id`, é compartilhada e gerada dos recursos primários; com `user_id`, foi criada pelo usuário e só existe para ele)*
+- **UserActivityOverride** — user_id, activity_id, hidden, type, title, estimated_duration_minutes, priority *(o que o usuário editou ou removeu em uma Activity compartilhada; não afeta os outros usuários nem é desfeito pela geração)*
 - **UserActivityStatus** — user_id, activity_id, status (not_started | in_progress | done) *(sem UserTopicProgress gravado, uma Activity iniciada ou concluída faz o Topic aparecer in_progress; nunca o conclui)*
-- **StudySession** — id, user_id, activity_id (nullable), topic_id, planned_duration_minutes (nullable), actual_duration_minutes, started_at, ended_at, accumulated_ms, running_since (nullable), status (planned | in_progress | paused | completed) *(no máximo uma `in_progress` ou `paused` por User; `planned` ainda não existe)*
-- **Task** — id, user_id, title, date, source_activity_id (nullable), status (pending | done) *(itens do checklist diário/semanal — FR-08; concluir uma Task vinculada conclui a Activity para o usuário)*
+- **StudySession** — id, user_id, activity_id (nullable), topic_id, planned_duration_minutes (nullable), actual_duration_minutes, started_at, ended_at, accumulated_ms, running_since (nullable), status (planned | in_progress | paused | completed) *(remover a Activity deixa `activity_id` nulo; no máximo uma `in_progress` ou `paused` por User; `planned` ainda não existe)*
+- **Task** — id, user_id, title, date, source_activity_id (nullable), status (pending | done) *(itens do checklist diário/semanal — FR-08; concluir uma Task vinculada conclui a Activity para o usuário; remover a Activity deixa a Task avulsa)*
 - **RoutineAvailability** — id, user_id, day_of_week, start_time, end_time, is_exception, exception_date (nullable)
 
 ## Knowledge (mínimo usado no Topic Detail / Study Session do V1)
@@ -76,6 +77,8 @@ Topic ──1:N── LearningObjective
 Topic ──1:N── LearningResource ──1:N── UserResourceStatus (por User)
 Topic ──1:N── Activity ──1:N── StudySession ──N:1── User
 Activity ──1:N── UserActivityStatus (por User)
+Activity ──1:N── UserActivityOverride (por User)
+User ──1:N── Activity (só as que ele criou)
 Skill ──1:N── Evidence ──N:1── User
 Skill ──1:1── UserSkillMastery (por User) ──N:1── Evidence (last_evidence_id)
 User ──1:N── StudyNote ──N:1── Topic / StudySession (opcional)

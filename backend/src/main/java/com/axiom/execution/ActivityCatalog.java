@@ -7,9 +7,11 @@ import org.springframework.stereotype.Repository;
 
 import com.axiom.userdata.SharedData;
 
-/** The shared side of Activities. Reads the curriculum tables with its own SQL, not the other module (ADR-0001). */
+/**
+ * The shared side of Activities. What a user sees, with their own changes, is in {@link ActivityRepository}. Reads the curriculum tables with its own SQL, not the other module (ADR-0001).
+ */
 @Repository
-@SharedData("activities are generated from the curriculum, which is the same for every user")
+@SharedData("writes only the activities without an owner, generated from the curriculum, which is the same for everyone")
 class ActivityCatalog {
 
     private final JdbcClient jdbc;
@@ -23,18 +25,8 @@ class ActivityCatalog {
                 .param("slug", slug).query(Boolean.class).single();
     }
 
-    Optional<String> findTitle(long activityId) {
-        return jdbc.sql("select title from activities where id = :id")
-                .param("id", activityId).query(String.class).optional();
-    }
-
     Optional<Long> findTopicId(String slug) {
         return jdbc.sql("select id from topics where slug = :slug").param("slug", slug).query(Long.class).optional();
-    }
-
-    Optional<Long> findTopicIdByActivity(long activityId) {
-        return jdbc.sql("select topic_id from activities where id = :id")
-                .param("id", activityId).query(Long.class).optional();
     }
 
     /**

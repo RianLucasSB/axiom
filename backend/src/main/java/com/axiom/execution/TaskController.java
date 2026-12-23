@@ -35,11 +35,11 @@ class TaskController {
     private static final int MAX_YEAR = 9999;
 
     private final TaskRepository tasks;
-    private final ActivityCatalog catalog;
+    private final ActivityRepository activities;
 
-    TaskController(TaskRepository tasks, ActivityCatalog catalog) {
+    TaskController(TaskRepository tasks, ActivityRepository activities) {
         this.tasks = tasks;
-        this.catalog = catalog;
+        this.activities = activities;
     }
 
     /** Takes exactly one of the two: a day, or any day of a week that goes from Monday to Sunday. */
@@ -65,7 +65,7 @@ class TaskController {
         String title = clean(body.title());
         Long activityId = body.sourceActivityId();
         if (activityId != null) {
-            String activityTitle = catalog.findTitle(activityId)
+            String activityTitle = activities.find(activityId).map(Activity::title)
                     .orElseThrow(() -> new InvalidTaskException("invalid_activity"));
             title = title == null ? activityTitle : title;
         }
