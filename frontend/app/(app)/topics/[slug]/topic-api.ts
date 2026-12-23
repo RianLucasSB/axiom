@@ -1,13 +1,12 @@
 import { send } from "../../../api";
+import type { Difficulty, Prerequisite, TopicStatus } from "../../roadmap/curriculum-api";
 
-export type TopicStatus = "not_started" | "in_progress" | "done";
-export type Difficulty = "FOUNDATIONAL" | "INTERMEDIATE" | "ADVANCED";
+export type { Difficulty, Prerequisite, TopicStatus };
 export type ResourceType = "COURSE" | "BOOK" | "VIDEO" | "ARTICLE" | "DOCS" | "PRACTICE";
 export type ResourcePriority = "PRIMARY" | "COMPLEMENTARY" | "PRACTICE";
 
 export type CurriculumRef = { id: number; slug: string; title: string };
 export type LearningObjective = { id: number; description: string };
-export type Prerequisite = CurriculumRef & { status: TopicStatus };
 
 export type LearningResource = {
   id: number;

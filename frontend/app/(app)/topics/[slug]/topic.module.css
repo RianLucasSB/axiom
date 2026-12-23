@@ -90,8 +90,8 @@
 }
 
 .pending {
-  border-color: var(--error);
-  color: var(--error);
+  border-color: var(--warning);
+  color: var(--warning);
 }
 
 .empty {

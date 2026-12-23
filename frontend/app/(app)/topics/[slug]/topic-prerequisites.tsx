@@ -15,9 +15,14 @@ export function TopicPrerequisites({ prerequisites }: { prerequisites: Prerequis
           {prerequisites.map(({ id, slug, title, status }) => (
             <li key={id}>
               <Link href={`/topics/${slug}`}>{title}</Link>
-              <span className={status === "done" ? styles.tag : `${styles.tag} ${styles.pending}`}>
-                {status === "done" ? "Concluído" : `⚠ Pendente · ${STATUS_LABELS[status]}`}
-              </span>
+              {status === "done" ? (
+                <span className={styles.tag}>{STATUS_LABELS.done}</span>
+              ) : (
+                <span className={`${styles.tag} ${styles.pending}`}>
+                  {/* U+FE0E pede o símbolo como texto, na cor do aviso, e não como emoji. */}
+                  <span aria-hidden="true">{"\u26A0\uFE0E"}</span> Pendente · {STATUS_LABELS[status]}
+                </span>
+              )}
             </li>
           ))}
         </ul>
