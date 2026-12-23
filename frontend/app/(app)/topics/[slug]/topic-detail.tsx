@@ -23,6 +23,7 @@ type State =
 export function TopicDetail({ slug }: { slug: string }) {
   const [state, setState] = useState<State>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
+  const [starting, setStarting] = useState(false);
   const loading = useRef<AbortController | null>(null);
   const resourceSaves = useRef(0);
 
@@ -119,7 +120,11 @@ export function TopicDetail({ slug }: { slug: string }) {
         slug={topic.slug}
         onStatusSaved={() => setAttempt((current) => current + 1)}
       />
-      <StartSession origin={{ topicSlug: topic.slug }}>
+      <StartSession
+        origin={{ topicSlug: topic.slug }}
+        open={starting}
+        onOpenChange={setStarting}
+      >
         Iniciar Study Session neste Topic
       </StartSession>
       <TopicNotes topicSlug={topic.slug} />

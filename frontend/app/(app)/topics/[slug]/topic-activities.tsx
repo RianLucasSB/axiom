@@ -26,7 +26,7 @@ type State =
   | { kind: "error" };
 
 /** O que está aberto na lista. Só uma coisa por vez, para não descartar um rascunho. */
-type Open = { kind: "new" } | { kind: "edit" | "remove"; id: number } | null;
+type Open = { kind: "new" } | { kind: "edit" | "remove" | "start"; id: number } | null;
 
 export function TopicActivities({ slug, onStatusSaved }: Props) {
   const [state, setState] = useState<State>({ kind: "loading" });
@@ -99,6 +99,13 @@ export function TopicActivities({ slug, onStatusSaved }: Props) {
             activities={state.activities}
             open={open}
             onOpen={setOpen}
+            onStartOpenChange={(id, starting) =>
+              // Abrir espera uma resposta da API: nesse meio tempo, outra coisa pode ter sido aberta.
+              setOpen((current) => {
+                if (starting) return current ?? { kind: "start", id };
+                return current?.kind === "start" && current.id === id ? null : current;
+              })
+            }
             onClose={close}
             onSaved={updateStatus}
             onEdited={(saved) => {
@@ -145,6 +152,7 @@ type ListProps = {
   activities: Activity[];
   open: Open;
   onOpen: (open: Open) => void;
+  onStartOpenChange: (id: number, open: boolean) => void;
   onClose: () => void;
   onSaved: (id: number, status: ActivityStatus) => void;
   onEdited: (activity: Activity) => void;
@@ -181,6 +189,7 @@ function ActivityItem({
   activity,
   open,
   onOpen,
+  onStartOpenChange,
   onClose,
   onSaved,
   onEdited,
@@ -227,7 +236,14 @@ function ActivityItem({
           {ACTIVITY_ERROR_MESSAGES[error]}
         </p>
       )}
-      <StartSession origin={{ activityId: id }} label={`Iniciar Study Session: ${title}`}>
+      <StartSession
+        origin={{ activityId: id }}
+        label={`Iniciar Study Session: ${title}`}
+        estimatedMinutes={estimatedDurationMinutes}
+        open={open?.kind === "start" && open.id === id}
+        onOpenChange={(starting) => onStartOpenChange(id, starting)}
+        disabled={open !== null}
+      >
         Iniciar Study Session
       </StartSession>
       <ActivityActions
