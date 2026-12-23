@@ -39,6 +39,7 @@ class CurriculumEditController {
             "modules_skill_id_fkey", "A Skill ainda tem Modules. Exclua-os antes.",
             "topics_module_id_fkey", "O Module ainda tem Topics. Exclua-os antes.",
             "evidence_skill_id_fkey", "Há Evidence registrada para esta Skill.",
+            "study_notes_topic_id_fkey", "Há Study Notes ligadas a este Topic.",
             "user_topic_progress_topic_id_fkey", "Há progresso registrado neste Topic.",
             "user_activity_statuses_activity_id_fkey", "Há progresso registrado em Activities deste Topic.",
             "activities_topic_id_fkey", "O Topic tem Activities que não foram geradas dos recursos dele.");

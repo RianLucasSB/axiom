@@ -141,6 +141,16 @@ Os 409 trazem também `message`, com a explicação. As regras de exclusão est�
 
 Corpo do `POST /api/sessions`: `topicSlug` ou `activityId` (exatamente um) e, opcional, `plannedDurationMinutes` (1 a 1440). Erros: 400 `invalid_topic`, `invalid_activity` ou `invalid_request`.
 
+## Study Notes
+
+| Endpoint | O que faz |
+|---|---|
+| `GET /api/notes` | notas do usuário, da mais recente para a mais antiga; filtros opcionais e combináveis: `?topicSlug=` e `?studySessionId=` |
+| `POST /api/notes` | cria → 201 com `id`, `type`, `content`, `topicSlug`, `studySessionId` e `createdAt` |
+| `GET`, `PUT`, `DELETE /api/notes/{id}` | lê, edita (200) e exclui (204); 404 `not_found` |
+
+Corpo do `POST`: `{"topicSlug","studySessionId","type","content"}`, com ao menos um entre `topicSlug` e `studySessionId`. A nota de uma sessão recebe também o Topic dela. O `PUT` troca só `type` e `content`. `type` é `summary`, `explanation`, `question` ou `example`; `content` é markdown, com até 20.000 caracteres. Erros 400: `topic_or_session_required`, `invalid_topic` (inexistente ou diferente do da sessão), `invalid_study_session`, `content_too_long` ou `invalid_request`. As regras estão no [README do módulo](src/main/java/com/axiom/knowledge/README.md).
+
 ## Dados do usuário
 
 Toda tabela com dados de um usuário tem uma coluna `user_id`, e o acesso a ela passa por `com.axiom.userdata.UserScopedJdbc`. Ele preenche `:currentUserId` com o usuário da sessão e recusa, antes de chegar ao banco, o SQL que não se limita a ele. Repositórios do Spring Data não servem para esses dados: `findById` e `findAll` não filtram por usuário.
@@ -228,7 +238,7 @@ src/main/java/com/axiom/
   assessment/             Evidence, Mastery State, Diagnostic
 ```
 
-O módulo `curriculum` tem [README próprio](src/main/java/com/axiom/curriculum/README.md), com o desenho físico das tabelas e a decisão de manter o currículo compartilhado entre usuários. O módulo `execution` também tem [README](src/main/java/com/axiom/execution/README.md), com a geração das Activities e a separação entre definição compartilhada e status do usuário. O módulo `assessment` tem [README](src/main/java/com/axiom/assessment/README.md) com a API e as regras da projeção de Mastery.
+O módulo `curriculum` tem [README próprio](src/main/java/com/axiom/curriculum/README.md), com o desenho físico das tabelas e a decisão de manter o currículo compartilhado entre usuários. O módulo `execution` também tem [README](src/main/java/com/axiom/execution/README.md), com a geração das Activities e a separação entre definição compartilhada e status do usuário. O módulo `assessment` tem [README](src/main/java/com/axiom/assessment/README.md) com a API e as regras da projeção de Mastery. O módulo `knowledge` tem [README](src/main/java/com/axiom/knowledge/README.md), com as regras das Study Notes e o que as protege numa exclusão.
 
 Os termos seguem o glossário em [`CONTEXT.md`](../CONTEXT.md).
 
@@ -262,6 +272,7 @@ Os testes que sobem o contexto Spring usam `TestcontainersConfiguration`: um Pos
 | `MasteryWriteArchitectureTest` | só `MasteryProjection` escreve `evidence` e `user_skill_mastery`; nenhum método não privado recebe um Mastery State |
 | `execution.ActivityIntegrationTest` | geração idempotente a partir dos recursos primários; `GET /api/topics/{slug}/activities` em ordem de prioridade, com o status isolado por usuário |
 | `execution.StudySessionIntegrationTest` | iniciar e concluir sessões, duração calculada, conflito com sessão ativa (inclusive em requisições simultâneas) e isolamento por usuário |
+| `knowledge.StudyNoteIntegrationTest` | CRUD de Study Notes, filtros por Topic e por sessão, validação, isolamento por usuário, exclusão de Topic e de sessão com notas, e que uma nota não escreve em nenhuma outra tabela |
 | `AxiomApplicationTests` | o contexto Spring sobe sem erro |
 | `health.HealthEndpointTest` | sobe o servidor em porta aleatória; `GET /api/health` responde 200 com `{"status":"UP"}` |
 | `ModuleBoundariesTest` | nenhum módulo de domínio depende de outro |
