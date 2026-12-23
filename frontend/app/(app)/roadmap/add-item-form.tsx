@@ -3,6 +3,7 @@
 import { useId, useState, type ReactNode, type SubmitEvent } from "react";
 import type { Difficulty } from "./curriculum-api";
 import { createItem, type CreateError, type NewItem } from "./curriculum-edit-api";
+import { hoursError, MAX_HOURS, MAX_TITLE, titleError } from "./curriculum-validation";
 import { DIFFICULTY_LABELS } from "./messages";
 import styles from "./add-item.module.css";
 
@@ -16,10 +17,8 @@ export const KIND_LABELS: Record<NewItem["kind"], string> = {
 };
 
 // Os mesmos limites da API ("Editar o currículo" em backend/README.md).
-const MAX_TITLE = 200;
 const MAX_SLUG = 100;
 const MAX_DESCRIPTION = 2000;
-const MAX_HOURS = 1000;
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 type Field = "title" | "slug" | "estimatedHours";
@@ -191,17 +190,14 @@ export function AddItemForm({ target, onCreated, onCancel }: Props) {
 
 function validate(title: string, slug: string, hours: string | null): Errors {
   const errors: Errors = {};
-  if (!title) errors.title = "Informe um título.";
+  const invalidTitle = titleError(title);
+  if (invalidTitle) errors.title = invalidTitle;
   if (!slug) errors.slug = "Informe um slug.";
   else if (!SLUG.test(slug)) {
     errors.slug = "Use só letras minúsculas sem acento, números e hífens, como em redes-neurais.";
   }
-  if (hours !== null) {
-    const value = Number(hours);
-    if (!Number.isInteger(value) || value < 1 || value > MAX_HOURS) {
-      errors.estimatedHours = `Informe um número inteiro de 1 a ${MAX_HOURS}.`;
-    }
-  }
+  const invalidHours = hours === null ? undefined : hoursError(hours);
+  if (invalidHours) errors.estimatedHours = invalidHours;
   return errors;
 }
 
