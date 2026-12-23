@@ -74,6 +74,8 @@ curl -i -c jar -b jar http://localhost:8080/api/auth/login \
 curl -i -b jar http://localhost:8080/api/me
 ```
 
+O limite por IP usa o `X-Forwarded-For`, e o Next.js repassa sem alteração o valor que o cliente enviar. Em produção, o proxy de borda precisa sobrescrever esse header; sem isso, um cliente consegue forjar o IP. O limite por conta não depende dele.
+
 ### Usuários
 
 Não há tela de cadastro. O usuário com senha é criado, e a senha é redefinida, por um comando administrativo. A senha (mínimo de 12 caracteres) vem de uma variável de ambiente, para não aparecer na lista de processos nem no histórico do shell:
