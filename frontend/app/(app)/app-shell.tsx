@@ -10,6 +10,7 @@ import styles from "./app-shell.module.css";
 // sessão em andamento ou pausada, se houver.
 const MENU = [
   { label: "Dashboard", section: "/dashboard", href: "/dashboard" },
+  { label: "Plano do dia", section: "/plan", href: "/plan" },
   { label: "Roadmap", section: "/roadmap", href: "/roadmap" },
   { label: "Topic Detail", section: "/topics", href: "/topics/neural-networks-foundations" },
   { label: "Study Session", section: "/session", href: "/session" },
