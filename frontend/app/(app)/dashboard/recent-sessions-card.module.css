@@ -1,0 +1,39 @@
+.muted,
+.durations dt {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.sessions {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sessions li {
+  display: grid;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+
+.sessions li + li {
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.sessions h3 {
+  font-size: 1rem;
+}
+
+.durations {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  margin: 0;
+}
+
+.durations dd {
+  margin: 0;
+}
