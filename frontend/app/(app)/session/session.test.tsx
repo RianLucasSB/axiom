@@ -23,8 +23,11 @@ const session: Session = {
 const paused: Session = { ...session, status: "paused" };
 const completed: Session = { ...session, status: "completed", actualDurationMinutes: 42 };
 
-const fetchMock = vi.fn<typeof fetch>();
 const json = (body: object, status = 200) => new Response(JSON.stringify(body), { status });
+
+/** As chamadas da sessão. As de `/api/notes` vão para `notesMock`. */
+const fetchMock = vi.fn<typeof fetch>();
+const notesMock = vi.fn<typeof fetch>();
 
 let visibility: DocumentVisibilityState;
 
@@ -33,13 +36,18 @@ beforeEach(() => {
   visibility = "visible";
   vi.spyOn(document, "visibilityState", "get").mockImplementation(() => visibility);
   document.cookie = "XSRF-TOKEN=token";
-  vi.stubGlobal("fetch", fetchMock);
+  vi.stubGlobal("fetch", ((input, init) =>
+    String(input).startsWith("/api/notes")
+      ? notesMock(input, init)
+      : fetchMock(input, init)) satisfies typeof fetch);
   fetchMock.mockImplementation(async () => json(session));
+  notesMock.mockImplementation(async () => json([]));
 });
 
 afterEach(() => {
   cleanup();
   fetchMock.mockReset();
+  notesMock.mockReset();
   router.replace.mockReset();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
@@ -143,7 +151,7 @@ describe("ações", () => {
     expect(screen.getByText("Planejado").nextSibling?.textContent).toBe("50 min");
     expect(screen.getByText("Realizado").nextSibling?.textContent).toBe("42 min");
     expect(screen.queryByRole("timer")).toBeNull();
-    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Pausar|Retomar|Concluir/ })).toBeNull();
     expect(screen.getByText(/não altera o Mastery/)).toBeTruthy();
   });
 
@@ -191,6 +199,96 @@ describe("ações", () => {
     await click("Pausar");
     expect(screen.getByRole("alert").textContent).toContain(message);
     expect(status()).toBe("Em andamento");
+    expect(button("Pausar").disabled).toBe(false);
+  });
+});
+
+describe("notas da sessão", () => {
+  const textarea = () =>
+    screen.getByLabelText<HTMLTextAreaElement>("Conteúdo da nota", { selector: "textarea" });
+  async function draft() {
+    await click("+ Nova nota");
+    fireEvent.change(screen.getByLabelText("Tipo"), { target: { value: "question" } });
+    fireEvent.change(textarea(), { target: { value: "meu rascunho" } });
+  }
+  function expectDraft() {
+    expect(textarea().value).toBe("meu rascunho");
+    expect(screen.getByLabelText<HTMLSelectElement>("Tipo").value).toBe("question");
+  }
+
+  it.each([session, paused, completed])(
+    "com a sessão $status, lista e cria notas ligadas a ela e ao Topic",
+    async (current) => {
+      fetchMock.mockImplementation(async () => json(current));
+      await open();
+      expect(notesMock.mock.lastCall![0]).toBe(
+        `/api/notes?topicSlug=neural-networks&studySessionId=${ID}`,
+      );
+      await draft();
+      const created = {
+        id: "n1",
+        type: "question",
+        content: "meu rascunho",
+        topicSlug: "neural-networks",
+        studySessionId: ID,
+        createdAt: "2026-12-20T15:00:00Z",
+      };
+      notesMock.mockImplementation(async (_, init) =>
+        init?.method ? json(created, 201) : json([created]),
+      );
+      await click("Salvar nota");
+      const [path, init] = notesMock.mock.calls.find(([, options]) => options?.method)!;
+      expect([path, init!.method]).toEqual(["/api/notes", "POST"]);
+      expect(JSON.parse(String(init!.body))).toEqual({
+        topicSlug: "neural-networks",
+        studySessionId: ID,
+        type: "question",
+        content: "meu rascunho",
+      });
+      expect(screen.getByRole("article", { name: /^Dúvida/ }).textContent).toContain("meu rascunho");
+    },
+  );
+
+  it("o rascunho sobrevive a reler, pausar, retomar e concluir", async () => {
+    await open();
+    await draft();
+
+    const reads = fetchMock.mock.calls.length;
+    await advance(30_000);
+    expect(fetchMock.mock.calls.length).toBeGreaterThan(reads);
+    expectDraft();
+
+    for (const [name, next, label] of [
+      ["Pausar", paused, "Pausada"],
+      ["Retomar", session, "Em andamento"],
+      ["Concluir sessão", completed, "Concluída"],
+    ] as const) {
+      fetchMock.mockImplementation(async () => json(next));
+      await click(name);
+      expect(status()).toBe(label);
+      expectDraft();
+    }
+  });
+
+  it("o rascunho sobrevive à conclusão feita em outra aba e à falha de uma ação", async () => {
+    await open();
+    await draft();
+    fetchMock.mockImplementation(async () => json({}, 500));
+    await click("Pausar");
+    expect(screen.getByRole("alert")).toBeTruthy();
+    expectDraft();
+
+    fetchMock.mockImplementation(async () => json(completed));
+    await advance(30_000);
+    expect(status()).toBe("Concluída");
+    expectDraft();
+  });
+
+  it("falha ao carregar as notas não impede de usar o cronômetro", async () => {
+    notesMock.mockImplementation(async () => json({}, 500));
+    await open();
+    expect(screen.getByRole("alert").textContent).toContain("carregar as notas");
+    expect(clock()).toBe("00:10:00");
     expect(button("Pausar").disabled).toBe(false);
   });
 });

@@ -65,16 +65,14 @@ app/
     dashboard/        a página só compõe cards; cada card busca os próprios dados
     plan/             plano do dia; o dia vem de ?date=AAAA-MM-DD e, sem ele, é hoje no
                       fuso do usuário
-    roadmap/          árvore Learning Track → Skill → Module → Topic, somente leitura,
-                      com aviso de pré-requisitos pendentes
     roadmap/          árvore Learning Track → Skill → Module → Topic, com aviso de
                       pré-requisitos pendentes. add-item.tsx cria itens em cada nível;
                       quem muda o currículo atualiza a árvore pelo RefreshTreeContext
     topics/[slug]/    Topic Detail: uma seção por arquivo, compostas em topic-detail.tsx
     session/          leva à Study Session em andamento ou pausada. start-session.tsx é o botão
                       que inicia uma, ou abre a ativa, usado no Topic Detail
-    session/[id]/     cronômetro e resumo; o tempo vem do servidor, somado ao decorrido
-                      desde a resposta
+    session/[id]/     cronômetro, resumo e notas da sessão; o tempo vem do servidor, somado
+                      ao decorrido desde a resposta
   (public)/           páginas sem sessão
     login/            tela de login (e-mail/senha e Google)
     demo/markdown-editor/   demonstração do editor (/demo/markdown-editor)
