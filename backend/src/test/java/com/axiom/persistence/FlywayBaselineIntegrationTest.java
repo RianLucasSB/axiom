@@ -35,7 +35,6 @@ class FlywayBaselineIntegrationTest {
         assertThat(history).allSatisfy(migration -> assertThat(migration).containsEntry("success", true));
         assertThat(history.getFirst())
                 .containsEntry("version", "1")
-                .containsEntry("description", "baseline")
-                .containsEntry("success", true);
+                .containsEntry("description", "baseline");
     }
 }

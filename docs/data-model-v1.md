@@ -19,9 +19,9 @@ Por decisão de escopo (PRD seção 15): **o desenho físico (tipos de coluna, �
 ## Curriculum
 
 - **LearningTrack** — id, slug, title, order
-- **Skill** — id, learning_track_id, slug, title, description
+- **Skill** — id, learning_track_id, slug, title, description, order
 - **Module** — id, skill_id, slug, title, order
-- **Topic** — id, module_id, slug, title, difficulty, estimated_hours
+- **Topic** — id, module_id, slug, title, difficulty, estimated_hours, order
 - **TopicPrerequisite** — topic_id, prerequisite_topic_id *(muitos-para-muitos em Topic)*
 - **LearningObjective** — id, topic_id, description
 - **LearningResource** — id, topic_id, type, title, url, priority, notes
