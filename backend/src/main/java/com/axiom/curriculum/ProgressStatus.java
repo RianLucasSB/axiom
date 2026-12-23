@@ -7,8 +7,9 @@ import java.util.Optional;
 import com.fasterxml.jackson.annotation.JsonValue;
 
 /**
- * Content progress, never Mastery. Stored by name in {@code user_topic_progress.status}, which has a matching check
- * constraint; the API uses the same names in lower case.
+ * Content progress of a Topic or of a Learning Resource, never Mastery. Stored by name in
+ * {@code user_topic_progress.status} and {@code user_resource_statuses.status}, which have matching check constraints;
+ * the API uses the same names in lower case.
  */
 enum ProgressStatus {
     NOT_STARTED,

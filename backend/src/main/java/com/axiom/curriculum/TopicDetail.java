@@ -4,7 +4,7 @@ import java.util.List;
 
 /**
  * What {@code GET /api/topics/{slug}} answers: the shared definition of a Topic, where it sits in the curriculum and the
- * content progress of the current user on it and on its prerequisites. Has no Mastery.
+ * content progress of the current user on it, on its resources and on its prerequisites. Has no Mastery.
  */
 record TopicDetail(
         long id,
@@ -30,6 +30,7 @@ record TopicDetail(
     }
 
     /** {@code url} and {@code notes} are null when the resource has none. */
-    record Resource(long id, ResourceType type, String title, String url, ResourcePriority priority, String notes) {
+    record Resource(long id, ResourceType type, String title, String url, ResourcePriority priority, String notes,
+            ProgressStatus status) {
     }
 }
