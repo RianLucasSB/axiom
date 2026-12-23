@@ -53,7 +53,7 @@ class EvidenceSchemaIntegrationTest {
     @ParameterizedTest
     @ValueSource(strings = {
             "user_id = gen_random_uuid()", "skill_id = skill_id + 1", "type = 'SELF_EXPLANATION'",
-            "source_table = 'x', source_id = '1'", "summary = 'Rewritten'", "recorded_at = now()", "summary = summary"
+            "source_table = 'x', source_id = '1'", "summary = 'Rewritten'", "diagnostic_answer = 'WELL_MASTERED'", "recorded_at = now()", "summary = summary"
     })
     void updateIsRejected(String change) {
         assertThatThrownBy(() -> jdbc.update("update evidence set " + change + " where id = ?", anasEvidence))
@@ -64,7 +64,8 @@ class EvidenceSchemaIntegrationTest {
     @Test
     void upsertIsRejected() {
         assertThatThrownBy(() -> jdbc.update("""
-                insert into evidence (id, user_id, skill_id, type, summary) values (?, ?, ?, 'DIAGNOSTIC', 'New')
+                insert into evidence (id, user_id, skill_id, type, diagnostic_answer, summary)
+                values (?, ?, ?, 'DIAGNOSTIC', 'NEVER_SEEN', 'New')
                 on conflict (id) do update set summary = excluded.summary""", anasEvidence, ana, skill))
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("evidence is immutable: UPDATE is not allowed");
@@ -173,10 +174,25 @@ class EvidenceSchemaIntegrationTest {
                 .hasMessageContaining(constraint);
     }
 
+    @ParameterizedTest
+    @CsvSource({
+            "DIAGNOSTIC, , evidence_diagnostic_answer_type_check",
+            "SELF_EXPLANATION, NEVER_SEEN, evidence_diagnostic_answer_type_check",
+            "DIAGNOSTIC, MASTERED, evidence_diagnostic_answer_check"
+    })
+    void answerIsRequiredForDiagnosticAndOnlyForIt(String type, String answer, String constraint) {
+        assertThatThrownBy(() -> jdbc.update("""
+                insert into evidence (user_id, skill_id, type, diagnostic_answer, summary)
+                values (?, ?, ?, ?, 'Summary')""", ana, skill, type, answer))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining(constraint);
+    }
+
     private int insertEvidence(String type, String sourceTable, String sourceId, String summary) {
         return jdbc.update("""
-                insert into evidence (user_id, skill_id, type, source_table, source_id, summary)
-                values (?, ?, ?, ?, ?, ?)""", ana, skill, type, sourceTable, sourceId, summary);
+                insert into evidence (user_id, skill_id, type, diagnostic_answer, source_table, source_id, summary)
+                values (?, ?, ?, ?, ?, ?, ?)""", ana, skill, type, "DIAGNOSTIC".equals(type) ? "NEVER_SEEN" : null,
+                sourceTable, sourceId, summary);
     }
 
     private void assertMasteryRejected(UUID user, long skillId, UUID evidence, String message) {
@@ -193,7 +209,8 @@ class EvidenceSchemaIntegrationTest {
 
     private UUID recordEvidence(UUID user, long skillId) {
         return jdbc.queryForObject("""
-                insert into evidence (user_id, skill_id, type, summary) values (?, ?, 'DIAGNOSTIC', 'Summary')
+                insert into evidence (user_id, skill_id, type, diagnostic_answer, summary)
+                values (?, ?, 'DIAGNOSTIC', 'NEVER_SEEN', 'Summary')
                 returning id""", UUID.class, user, skillId);
     }
 
