@@ -7,4 +7,7 @@ import java.time.Instant;
  * is set only when done.
  */
 record TopicProgress(ProgressStatus status, Instant startedAt, Instant completedAt) {
+
+    /** What a Topic without a saved row means. */
+    static final TopicProgress NOT_STARTED = new TopicProgress(ProgressStatus.NOT_STARTED, null, null);
 }
