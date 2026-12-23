@@ -62,6 +62,8 @@ app/
                       respostas, devolve as respostas; não busca nem grava
     goals/            lista, criação, edição e exclusão de Goals
     dashboard/        a página só compõe cards; cada card busca os próprios dados
+    plan/             plano do dia; o dia vem de ?date=AAAA-MM-DD e, sem ele, é hoje no
+                      fuso do usuário
     roadmap/          árvore Learning Track → Skill → Module → Topic, somente leitura,
                       com aviso de pré-requisitos pendentes
     topics/[slug]/    Topic Detail: uma seção por arquivo, compostas em topic-detail.tsx
@@ -73,6 +75,7 @@ app/
     demo/markdown-editor/   demonstração do editor (/demo/markdown-editor)
 components/
   markdown-editor/    editor markdown compartilhado (Topic Detail e Study Session)
+  tasks/              lista de Tasks (concluir, reabrir, remover), sua API e contas com dias
   mastery/            badge de Mastery por Skill, somente leitura (Roadmap e Topic Detail)
 proxy.ts              redireciona ao login quem não tem cookie de sessão
 ```
