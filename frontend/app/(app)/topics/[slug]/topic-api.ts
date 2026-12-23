@@ -49,7 +49,10 @@ export async function fetchTopic(slug: string, signal?: AbortSignal): Promise<To
   if (!/^[a-z0-9-]+$/.test(slug)) return null;
   const path = `/api/topics/${slug}`;
   const response = await fetch(path, { cache: "no-store", signal });
-  if (response.status === 404) return null;
+  if (response.status === 404) {
+    await drain(response);
+    return null;
+  }
   if (!response.ok) throw new Error(`${path} respondeu HTTP ${response.status}`);
   return (await response.json()) as Topic;
 }
@@ -61,10 +64,16 @@ export async function saveTopicProgress(
   try {
     const response = await send("PUT", `/api/topics/${slug}/progress`, { status });
     if (response.ok) return { kind: "ok", progress: (await response.json()) as TopicProgress };
+    await drain(response);
     if (response.status === 401) return { kind: "error", error: "unauthenticated" };
     if (response.status === 404) return { kind: "error", error: "not_found" };
   } catch {
     // Sem resposta utilizável: mesmo tratamento dos demais erros.
   }
   return { kind: "error", error: "unavailable" };
+}
+
+/** Sem ler o corpo, o navegador mantém a requisição aberta mesmo depois da resposta. */
+async function drain(response: Response): Promise<void> {
+  await response.text();
 }
