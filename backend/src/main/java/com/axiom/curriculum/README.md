@@ -56,7 +56,7 @@ Migration: `V6__user_topic_progress.sql`. É estado do usuário, não definiçã
 | `in_progress` | mantido, ou agora se estava vazio | apagado |
 | `done` | mantido, ou agora se estava vazio | mantido se já estava `done`, senão agora |
 
-Sem linha na tabela, o Topic está `not_started`. O banco recusa timestamps que não combinam com o status.
+Sem linha na tabela, o Topic está `not_started`, ou `in_progress` com `startedAt` nulo se o usuário já começou ou concluiu alguma Activity dele. Isso é calculado em `TopicProgressRepository.findAll`, que só lê as tabelas do módulo [`execution`](../execution/README.md#decisão-a-activity-coloca-o-topic-em-andamento-mas-nunca-o-conclui). Com linha, inclusive `not_started`, vale o que o usuário marcou. O banco recusa timestamps que não combinam com o status.
 
 **Progresso não é Mastery** (ADR-0003): esta escrita só altera `user_topic_progress`. O `TopicProgressIntegrationTest` registra toda tabela escrita durante a requisição e falha se aparecer outra, inclusive tabelas criadas no futuro.
 
