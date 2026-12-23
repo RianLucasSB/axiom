@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Activity } from "./activity-api";
 import type { Topic } from "./topic-api";
 import { TopicDetail } from "./topic-detail";
 
@@ -31,18 +32,23 @@ const topic: Topic = {
   progress: { status: "not_started", startedAt: null, completedAt: null },
 };
 
+const activities: Activity[] = [
+  { id: 7, type: "VIDEO", title: "Assistir à série", estimatedDurationMinutes: 150, priority: "HIGH", status: "NOT_STARTED" },
+  { id: 8, type: "PRACTICE", title: "Rodar o notebook", estimatedDurationMinutes: 45, priority: "HIGH", status: "IN_PROGRESS" },
+];
+
 const fetchMock = vi.fn<typeof fetch>();
 const json = (body: object, status = 200) => new Response(JSON.stringify(body), { status });
-/** As notas têm requisição e testes próprios (components/study-notes). */
-const serve = (body: Topic) =>
-  fetchMock.mockImplementation(async (path) =>
-    json(String(path).startsWith("/api/notes") ? [] : body),
-  );
 
 beforeEach(() => {
   document.cookie = "XSRF-TOKEN=token";
-  vi.stubGlobal("fetch", fetchMock);
-  serve(topic);
+  // As notas têm requisição e testes próprios (components/study-notes).
+  vi.stubGlobal("fetch", async (...args: Parameters<typeof fetch>) =>
+    String(args[0]).startsWith("/api/notes") ? json([]) : fetchMock(...args),
+  );
+  fetchMock.mockImplementation(async (path) =>
+    json(String(path).endsWith("/activities") ? activities : topic),
+  );
 });
 
 afterEach(() => {
@@ -77,7 +83,9 @@ describe("leitura", () => {
   });
 
   it("listas vazias avisam que estão vazias", async () => {
-    serve({ ...topic, prerequisites: [], learningObjectives: [], learningResources: [] });
+    fetchMock.mockResolvedValue(
+      json({ ...topic, prerequisites: [], learningObjectives: [], learningResources: [] }),
+    );
     render(<TopicDetail slug="neural-networks" />);
     expect(await screen.findByText("Este Topic não tem pré-requisitos.")).toBeTruthy();
     expect(screen.getByText("Este Topic ainda não tem objetivos.")).toBeTruthy();
@@ -140,5 +148,103 @@ describe("progresso", () => {
     expect((await screen.findByRole("alert")).textContent).toContain(message);
     expect(screen.getByRole("status").textContent).toBe("Não iniciado");
     expect(button("Marcar como concluído").disabled).toBe(false);
+  });
+});
+
+describe("Activities", () => {
+  const checkbox = (name: RegExp) => screen.getByRole<HTMLInputElement>("checkbox", { name });
+
+  it("lista com checkbox, tipo e duração estimada", async () => {
+    render(<TopicDetail slug="neural-networks" />);
+    expect((await screen.findByRole("checkbox", { name: /Assistir à série/ })).parentElement!.textContent)
+      .toContain("Vídeo · 2 h 30 min");
+    expect(checkbox(/Rodar o notebook/).parentElement!.textContent).toContain("45 min · Em andamento");
+    expect(checkbox(/Rodar o notebook/).checked).toBe(false);
+    expect(region("Activities").getByText("0 de 2 concluídas")).toBeTruthy();
+  });
+
+  it("concluir e reabrir salvam e buscam o progresso do Topic, que vem do servidor", async () => {
+    let status = "NOT_STARTED";
+    fetchMock.mockImplementation(async (path, init) => {
+      if (init?.method === "PUT") {
+        status = (JSON.parse(String(init.body)) as { status: string }).status;
+        return json({ status });
+      }
+      if (String(path).endsWith("/activities")) return json(activities);
+      const progress = { ...topic.progress, status: status === "DONE" ? "in_progress" : "not_started" };
+      return json({ ...topic, progress });
+    });
+    render(<TopicDetail slug="neural-networks" />);
+    fireEvent.click(await screen.findByRole("checkbox", { name: /Assistir à série/ }));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Em andamento"));
+    expect(checkbox(/Assistir à série/).checked).toBe(true);
+    expect(screen.getByText("1 de 2 concluídas")).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/activities/7/status",
+      expect.objectContaining({ method: "PUT", body: '{"status":"DONE"}' }),
+    );
+
+    fireEvent.click(checkbox(/Assistir à série/));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Não iniciado"));
+    expect(checkbox(/Assistir à série/).checked).toBe(false);
+    expect(screen.getByText("0 de 2 concluídas")).toBeTruthy();
+  });
+
+  it.each([
+    [500, "Tente de novo"],
+    [401, "sessão terminou"],
+    [404, "não existe mais"],
+  ])("HTTP %i ao salvar mantém a Activity como estava e avisa", async (status, message) => {
+    render(<TopicDetail slug="neural-networks" />);
+    const series = await screen.findByRole<HTMLInputElement>("checkbox", { name: /Assistir à série/ });
+    fetchMock.mockResolvedValueOnce(json({}, status));
+    fireEvent.click(series);
+    expect((await screen.findByRole("alert")).textContent).toContain(message);
+    expect(series.checked).toBe(false);
+    expect(series.disabled).toBe(false);
+    expect(screen.getByText("0 de 2 concluídas")).toBeTruthy();
+  });
+
+  it("sem Activities, avisa que a lista está vazia", async () => {
+    fetchMock.mockImplementation(async (path) => json(String(path).endsWith("/activities") ? [] : topic));
+    render(<TopicDetail slug="neural-networks" />);
+    expect(await screen.findByText("Este Topic ainda não tem Activities.")).toBeTruthy();
+  });
+
+  it("falha ao carregar não derruba o resto do Topic e permite tentar de novo", async () => {
+    let failing = true;
+    fetchMock.mockImplementation(async (path) => {
+      if (!String(path).endsWith("/activities")) return json(topic);
+      return failing ? json({}, 500) : json(activities);
+    });
+    render(<TopicDetail slug="neural-networks" />);
+    expect((await screen.findByRole("alert")).textContent).toContain("carregar as Activities");
+    expect(screen.getByText("3Blue1Brown")).toBeTruthy();
+    failing = false;
+    fireEvent.click(button("Tentar de novo"));
+    expect(await screen.findByRole("checkbox", { name: /Assistir à série/ })).toBeTruthy();
+  });
+
+  it("uma busca do Topic atrasada não desfaz o progresso que o usuário acabou de marcar", async () => {
+    let releaseTopic = () => {};
+    fetchMock.mockImplementation(async (path, init) => {
+      if (path === "/api/activities/7/status") return json({ status: "DONE" });
+      if (init?.method === "PUT") {
+        return json({ status: "done", startedAt: "2026-12-20T15:00:00Z", completedAt: "2026-12-20T15:00:00Z" });
+      }
+      if (String(path).endsWith("/activities")) return json(activities);
+      if (fetchMock.mock.calls.filter(([called]) => called === path).length > 1) {
+        await new Promise<void>((resolve) => (releaseTopic = resolve));
+      }
+      return json(topic);
+    });
+    render(<TopicDetail slug="neural-networks" />);
+    fireEvent.click(await screen.findByRole("checkbox", { name: /Assistir à série/ }));
+    await screen.findByText("1 de 2 concluídas");
+    fireEvent.click(button("Marcar como concluído"));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Concluído"));
+    releaseTopic();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.getByRole("status").textContent).toContain("Concluído");
   });
 });

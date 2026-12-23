@@ -17,7 +17,10 @@ export type LearningResource = {
   notes: string | null;
 };
 
-/** Progresso de conteúdo do usuário no Topic. Não é Mastery (ADR-0003). */
+/**
+ * Progresso de conteúdo do usuário no Topic. Não é Mastery (ADR-0003).
+ * Em andamento só por causa das Activities, vem sem `startedAt`.
+ */
 export type TopicProgress = {
   status: TopicStatus;
   startedAt: string | null;
