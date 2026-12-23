@@ -4,6 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.net.http.HttpResponse;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -24,9 +29,12 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.ApplicationContext;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -36,7 +44,7 @@ import com.axiom.identity.TestUsers;
 
 /** Starting and finishing Study Sessions, through HTTP and a real Postgres. */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
-@Import(TestcontainersConfiguration.class)
+@Import({TestcontainersConfiguration.class, StudySessionIntegrationTest.TestClock.class})
 class StudySessionIntegrationTest {
 
     private static final String TOPIC = "session-topic";
@@ -47,6 +55,9 @@ class StudySessionIntegrationTest {
 
     @Autowired
     ApplicationContext context;
+
+    @Autowired
+    MutableClock clock;
 
     @Autowired
     JdbcTemplate jdbc;
@@ -112,23 +123,79 @@ class StudySessionIntegrationTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"25 minutes 59 seconds, 25", "30 seconds, 0"})
-    void finishingRecordsTheEndAndTheWholeMinutesSinceTheStart(String elapsed, int minutes) throws Exception {
+    @CsvSource({"PT25M59S, 25", "PT30S, 0"})
+    void finishingRecordsTheEndAndTheWholeMinutesSinceTheStart(Duration elapsed, int minutes) throws Exception {
         String id = start(ana);
-        jdbc.update("update study_sessions set started_at = now() - ?::interval where id = ?::uuid", elapsed, id);
+        clock.advance(elapsed);
 
-        HttpResponse<String> response = finish(ana, id);
-
-        assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
-        assertThat(JsonPath.<String>read(response.body(), "$.status")).isEqualTo("completed");
-        assertThat(JsonPath.<String>read(response.body(), "$.endedAt")).isNotNull();
-        assertThat(JsonPath.<Integer>read(response.body(), "$.actualDurationMinutes")).isEqualTo(minutes);
+        assertSession(finish(ana, id), "completed", elapsed.toSeconds(), minutes);
         assertThat(jdbc.queryForMap("""
                 select status, actual_duration_minutes, ended_at > started_at as ended
                 from study_sessions where id = ?::uuid""", id))
                 .containsEntry("status", "COMPLETED")
                 .containsEntry("actual_duration_minutes", minutes)
                 .containsEntry("ended", true);
+    }
+
+    @Test
+    void tenMinutesAPauseOfFiveAndTenMoreAreTwentyMinutes() throws Exception {
+        String id = start(ana);
+        clock.advance(Duration.ofMinutes(10));
+        assertSession(post(ana, id, "pause"), "paused", 600, null);
+        clock.advance(Duration.ofMinutes(5));
+        assertSession(post(ana, id, "resume"), "in_progress", 600, null);
+        clock.advance(Duration.ofMinutes(10));
+
+        assertSession(finish(ana, id), "completed", 1200, 20);
+    }
+
+    @Test
+    void finishingAPausedSessionDoesNotCountThePause() throws Exception {
+        String id = start(ana);
+        clock.advance(Duration.ofMinutes(10));
+        post(ana, id, "pause");
+        clock.advance(Duration.ofMinutes(5));
+
+        assertSession(finish(ana, id), "completed", 600, 10);
+        assertThat(jdbc.queryForMap("""
+                select accumulated_ms, running_since, ended_at - started_at = interval '15 minutes' as whole
+                from study_sessions where id = ?::uuid""", id))
+                .containsEntry("accumulated_ms", 600_000L).containsEntry("running_since", null)
+                .containsEntry("whole", true);
+    }
+
+    @Test
+    void shortIntervalsAreNotRoundedAtEachPause() throws Exception {
+        String id = start(ana);
+        for (int i = 0; i < 4; i++) {
+            clock.advance(Duration.ofMillis(15_900));
+            post(ana, id, "pause");
+            post(ana, id, "resume");
+        }
+        assertSession(finish(ana, id), "completed", 63, 1);
+    }
+
+    @Test
+    void pausingOrResumingInTheWrongStateIsAConflict() throws Exception {
+        String id = start(ana);
+        assertError(post(ana, id, "resume"), 409, "session_not_paused");
+        post(ana, id, "pause");
+        assertError(post(ana, id, "pause"), 409, "session_not_in_progress");
+        // A paused session is still the active one.
+        assertError(ana.post("/api/sessions", FROM_TOPIC), 409, "session_already_in_progress");
+        finish(ana, id);
+        assertError(post(ana, id, "pause"), 409, "session_not_in_progress");
+        assertError(post(ana, id, "resume"), 409, "session_not_paused");
+    }
+
+    @Test
+    void someoneElsesSessionCannotBePausedOrResumed() throws Exception {
+        ApiClient bia = TestUsers.signIn(context, port);
+        String id = start(ana);
+        assertError(post(bia, id, "pause"), 404, "not_found");
+        post(ana, id, "pause");
+        assertError(post(bia, id, "resume"), 404, "not_found");
+        assertThat(post(ana, id, "resume").statusCode()).isEqualTo(200);
     }
 
     @Test
@@ -210,19 +277,21 @@ class StudySessionIntegrationTest {
         start(ana);
 
         assertThatThrownBy(() -> jdbc.update("""
-                insert into study_sessions (user_id, topic_id, status, started_at)
-                select user_id, topic_id, 'IN_PROGRESS', now() from study_sessions where topic_id = ?""", topic))
+                insert into study_sessions (user_id, topic_id, status, started_at, running_since)
+                select user_id, topic_id, 'IN_PROGRESS', now(), now() from study_sessions where topic_id = ?""", topic))
                 .isInstanceOf(DataIntegrityViolationException.class)
-                .hasMessageContaining("study_sessions_one_in_progress_per_user_idx");
+                .hasMessageContaining("study_sessions_one_active_per_user_idx");
     }
 
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "status = 'OTHER'                                     | study_sessions_status_check",
             "status = 'COMPLETED'                                 | study_sessions_completed_check",
+            "status = 'PAUSED'                                    | study_sessions_timer_check",
+            "accumulated_ms = -1                                  | study_sessions_accumulated_ms_check",
             "ended_at = now()                                     | study_sessions_completed_check",
             "status = 'COMPLETED', ended_at = now()               | study_sessions_completed_check",
-            "status = 'COMPLETED', actual_duration_minutes = 0, ended_at = started_at - interval '1 minute' | study_sessions_ended_at_check",
+            "status = 'COMPLETED', actual_duration_minutes = 0, running_since = null, ended_at = started_at - interval '1 minute' | study_sessions_ended_at_check",
             "status = 'COMPLETED', actual_duration_minutes = -1, ended_at = now() | study_sessions_actual_duration_minutes_check",
             "planned_duration_minutes = 0                         | study_sessions_planned_duration_minutes_check"})
     void databaseRejectsInconsistentSessions(String assignment, String constraint) throws Exception {
@@ -239,7 +308,21 @@ class StudySessionIntegrationTest {
     }
 
     private static HttpResponse<String> finish(ApiClient client, String id) throws Exception {
-        return client.post("/api/sessions/" + id + "/finish", "");
+        return post(client, id, "finish");
+    }
+
+    private static HttpResponse<String> post(ApiClient client, String id, String action) throws Exception {
+        return client.post("/api/sessions/" + id + "/" + action, "");
+    }
+
+    private void assertSession(HttpResponse<String> response, String status, long elapsedSeconds, Integer minutes) {
+        assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
+        assertThat(JsonPath.<Map<String, Object>>read(response.body(), "$"))
+                .containsEntry("status", status)
+                .containsEntry("elapsedSeconds", (int) elapsedSeconds)
+                .containsEntry("actualDurationMinutes", minutes)
+                .containsEntry("serverTime", clock.instant().toString())
+                .containsEntry("endedAt", minutes == null ? null : clock.instant().toString());
     }
 
     private static String id(HttpResponse<String> response) {
@@ -277,5 +360,40 @@ class StudySessionIntegrationTest {
 
     private long insert(String sql, Object... args) {
         return jdbc.queryForObject(sql + " returning id", Long.class, args);
+    }
+
+    @TestConfiguration
+    static class TestClock {
+
+        @Bean
+        @Primary
+        MutableClock mutableClock() {
+            return new MutableClock();
+        }
+    }
+
+    /** Stands still until told to advance. */
+    static class MutableClock extends Clock {
+
+        private volatile Instant now = Instant.parse("2026-01-05T12:00:00.123Z");
+
+        void advance(Duration duration) {
+            now = now.plus(duration);
+        }
+
+        @Override
+        public Instant instant() {
+            return now;
+        }
+
+        @Override
+        public ZoneId getZone() {
+            return ZoneOffset.UTC;
+        }
+
+        @Override
+        public Clock withZone(ZoneId zone) {
+            return Clock.fixed(now, zone);
+        }
     }
 }
