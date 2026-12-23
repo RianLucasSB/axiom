@@ -13,7 +13,8 @@ type Props = {
   answers: DiagnosticAnswers;
   onAnswersChange: (answers: DiagnosticAnswers) => void;
   onBack: () => void;
-  onNext: () => void;
+  /** Recebe o currículo que foi respondido. */
+  onNext: (tracks: LearningTrack[]) => void;
 };
 
 /**
@@ -53,7 +54,7 @@ export function DiagnosticStep({ answers, onAnswersChange, onBack, onNext }: Pro
 
   function handleNext() {
     setAttempted(unanswered.length > 0);
-    if (unanswered.length === 0) onNext();
+    if (unanswered.length === 0) onNext(tracks);
   }
 
   return (

@@ -37,6 +37,8 @@ import com.axiom.identity.TestUsers;
 @Import(TestcontainersConfiguration.class)
 class MasteryProjectionIntegrationTest {
 
+    static final String PREVIEW = "/api/diagnostic/preview";
+
     @LocalServerPort
     int port;
 
@@ -222,6 +224,56 @@ class MasteryProjectionIntegrationTest {
         List<Map<String, Object>> evidence = evidence();
         assertThat(evidence).hasSize(20);
         assertThat(read(ana).lastEvidenceId()).isEqualTo(evidence.getLast().get("id"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"never_seen", "seen_not_mastered", "partially_mastered", "well_mastered"})
+    void previewMatchesWhatRecordingResultsInAndWritesNothing(String answer) throws Exception {
+        List<Long> before = rowCounts();
+
+        HttpResponse<String> preview = ana.post(PREVIEW, "{\"answers\":{\"" + slug + "\":\"" + answer + "\"}}");
+
+        assertThat(preview.statusCode()).as(preview.body()).isEqualTo(200);
+        assertThat(rowCounts()).isEqualTo(before);
+        assertThat(preview.body())
+                .isEqualTo("[{\"skill\":\"" + slug + "\",\"state\":\"" + record(ana, answer).state() + "\"}]");
+    }
+
+    /** The preview must hold also for someone who redoes the Diagnostic. */
+    @Test
+    void previewMatchesEvenWithEarlierEvidence() throws Exception {
+        State earlier = record(ana, "partially_mastered");
+
+        HttpResponse<String> preview = ana.post(PREVIEW, "{\"answers\":{\"" + slug + "\":\"never_seen\"}}");
+
+        assertThat(read(ana)).isEqualTo(earlier);
+        assertThat(preview.body()).contains("\"" + record(ana, "never_seen").state() + "\"");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{\"answers\":{\"SLUG\":\"mastered\"}}", "{\"answers\":{\"SLUG\":null}}",
+            "{\"answers\":{\"SLUG\":2}}", "{\"answers\":{}}", "{\"answers\":[]}", "{}", "null", "", "{"})
+    void previewRejectsAnInvalidBody(String body) throws Exception {
+        HttpResponse<String> response = ana.post(PREVIEW, body.replace("SLUG", slug));
+
+        assertThat(response.statusCode()).isEqualTo(400);
+        assertThat(response.body()).isEqualTo("{\"error\":\"invalid_request\"}");
+    }
+
+    @Test
+    void previewRejectsAnUnknownSkillAndRequiresASession() throws Exception {
+        String body = "{\"answers\":{\"" + slug + "\":\"never_seen\",\"no-such-skill\":\"never_seen\"}}";
+
+        HttpResponse<String> response = ana.post(PREVIEW, body);
+
+        assertThat(response.statusCode()).isEqualTo(400);
+        assertThat(response.body()).isEqualTo("{\"error\":\"invalid_skill\"}");
+        assertThat(new ApiClient(port).post(PREVIEW, body).statusCode()).isEqualTo(401);
+    }
+
+    private List<Long> rowCounts() {
+        return List.of(jdbc.queryForObject("select count(*) from evidence", Long.class),
+                jdbc.queryForObject("select count(*) from user_skill_mastery", Long.class));
     }
 
     private String path() {

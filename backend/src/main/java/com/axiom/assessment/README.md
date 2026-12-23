@@ -9,6 +9,7 @@ O Mastery State nunca é escrito diretamente. Quem chama registra uma Evidence, 
 | Endpoint | O que faz |
 |---|---|
 | `POST /api/skills/{slug}/diagnostic` | `{"answer"}` → grava uma Evidence `DIAGNOSTIC` e responde 201 com o Mastery resultante; 400 `invalid_request`; 404 `not_found` |
+| `POST /api/diagnostic/preview` | `{"answers":{"<slug da Skill>":"<answer>"}}` → 200 com `[{"skill","state"}]`, na ordem recebida: o Mastery que essas respostas dariam. Não grava nada. 400 `invalid_request` (inclusive sem respostas) ou `invalid_skill` |
 | `GET /api/skills/mastery` | o Mastery de todas as Skills do currículo, na ordem dele |
 
 Mastery: `{"skill","state","lastEvidenceId","updatedAt"}`. `state` é `not_started`, `learning`, `needs_reinforcement` ou `mastered`. Sem Evidence, é `not_started` e os dois últimos campos são nulos. Nenhum endpoint aceita `state`.
@@ -24,7 +25,7 @@ Mastery: `{"skill","state","lastEvidenceId","updatedAt"}`. `state` é `not_start
 
 - Vale o Diagnostic mais recente da Skill.
 - Autoavaliação nunca resulta em `Mastered`. As regras para Assessment e aplicação prática são da V2; até lá, Evidence dos outros tipos é ignorada pela projeção.
-- `MasteryRules` não acessa o banco: um preview usa a mesma regra sem gravar nada.
+- `MasteryRules` não acessa o banco: o preview do onboarding usa a mesma regra sem gravar nada.
 
 ## Decisões
 

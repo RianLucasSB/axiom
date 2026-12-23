@@ -1,11 +1,20 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { MasteryState } from "@/components/mastery";
 import { fetchCareerTracks, fetchGoals, saveGoal, type Goal } from "../goals/goals-api";
-import { fetchCurriculumTree, type LearningTrack } from "../roadmap/curriculum-api";
+import {
+  fetchCurriculumTree,
+  type LearningTrack,
+  type Prerequisite,
+  type Topic,
+  type TopicStatus,
+} from "../roadmap/curriculum-api";
 import { Onboarding } from "./onboarding";
+import { previewMastery } from "./preview-api";
 
 vi.mock("../goals/goals-api");
 vi.mock("../roadmap/curriculum-api");
+vi.mock("./preview-api");
 
 let stored: Goal[];
 
@@ -53,6 +62,7 @@ beforeEach(() => {
     track(3, "Agentic AI", "TECHNICAL", ["agents"]),
     track(4, "Trilha vazia", "TECHNICAL", []),
   ]);
+  vi.mocked(previewMastery).mockResolvedValue(new Map());
   vi.mocked(saveGoal).mockImplementation(async (values) => {
     stored = [{ ...values, id: "g1" }];
     return { kind: "ok", goal: stored[0] };
@@ -213,4 +223,128 @@ it("sem Skills no currículo, não há o que responder nem como avançar", async
   await openDiagnostic();
   expect(await screen.findByText("Nenhuma Skill no currículo")).toBeTruthy();
   expect(screen.getByRole<HTMLButtonElement>("button", { name: "Continuar" }).disabled).toBe(true);
+});
+
+/** Responde "Nunca vi" a tudo e chega ao resumo. */
+async function openSummary() {
+  await openDiagnostic();
+  await answer("Skill python", "Nunca vi");
+  await answer("Skill ml", "Nunca vi");
+  click("Próxima trilha: Agentic AI");
+  await answer("Skill agents", "Nunca vi");
+  click("Próxima trilha: English Track");
+  await answer("Skill conversation", "Nunca vi");
+  click("Continuar");
+}
+
+const row = (skill: string) => screen.getByLabelText(skill).closest("li")!;
+const choose = (skill: string, value: string) =>
+  fireEvent.change(screen.getByLabelText(skill), { target: { value } });
+
+/** A tela só exibe o que o backend responde; estes estados não seguem a regra de propósito. */
+const allMastered = new Map<string, MasteryState>(
+  ["python", "ml", "agents", "conversation"].map((slug) => [slug, "mastered"]),
+);
+
+it("o resumo mostra o estado que o backend calculou, com o Inglês à parte", async () => {
+  vi.mocked(previewMastery).mockResolvedValue(allMastered);
+  await openSummary();
+  expect(await screen.findAllByText("Mastery: Mastered")).toHaveLength(4);
+  expect(previewMastery).toHaveBeenCalledExactlyOnceWith({
+    python: "never_seen",
+    ml: "never_seen",
+    agents: "never_seen",
+    conversation: "never_seen",
+  });
+  expect(
+    screen.getAllByRole("heading", { level: 2 }).map((item) => item.textContent),
+  ).toEqual(["Currículo técnico", "Inglês"]);
+  expect(screen.queryByText("Trilha vazia")).toBeNull();
+});
+
+it("trocar uma resposta no resumo recalcula o estado e vale também no questionário", async () => {
+  vi.mocked(previewMastery).mockResolvedValue(allMastered);
+  await openSummary();
+  await screen.findAllByText("Mastery: Mastered");
+
+  vi.mocked(previewMastery).mockResolvedValue(new Map(allMastered).set("ml", "learning"));
+  choose("Skill ml", "well_mastered");
+  // O estado da resposta anterior sai na hora; o das outras Skills fica.
+  expect(row("Skill ml").textContent).toContain("Calculando…");
+  expect(row("Skill python").textContent).toContain("Mastered");
+  expect(await within(row("Skill ml")).findByText("Mastery: Learning")).toBeTruthy();
+  expect(previewMastery).toHaveBeenLastCalledWith(
+    expect.objectContaining({ ml: "well_mastered", python: "never_seen" }),
+  );
+
+  click("Voltar");
+  click("AI Foundations 2/2");
+  expect((await option("Skill ml", "Domino bem")).checked).toBe(true);
+});
+
+it("uma prévia atrasada não substitui a da resposta mais recente", async () => {
+  vi.mocked(previewMastery).mockResolvedValue(allMastered);
+  await openSummary();
+  await screen.findAllByText("Mastery: Mastered");
+
+  let resolveOld!: (states: typeof allMastered) => void;
+  vi.mocked(previewMastery).mockReturnValueOnce(new Promise((resolve) => (resolveOld = resolve)));
+  choose("Skill ml", "partially_mastered");
+  vi.mocked(previewMastery).mockResolvedValueOnce(new Map(allMastered).set("ml", "learning"));
+  choose("Skill ml", "well_mastered");
+  await within(row("Skill ml")).findByText("Mastery: Learning");
+  await act(async () => resolveOld(allMastered));
+  expect(row("Skill ml").textContent).toContain("Mastery: Learning");
+});
+
+it("falha na prévia mantém as respostas e permite tentar de novo", async () => {
+  vi.mocked(previewMastery).mockRejectedValueOnce(new Error("HTTP 500"));
+  await openSummary();
+  expect((await screen.findByRole("alert")).textContent).toContain("calcular o Mastery");
+  expect(screen.getAllByText("Mastery indisponível")).toHaveLength(4);
+  expect(screen.getByLabelText<HTMLSelectElement>("Skill ml").value).toBe("never_seen");
+
+  vi.mocked(previewMastery).mockResolvedValue(allMastered);
+  click("Tentar de novo");
+  expect(await screen.findAllByText("Mastery: Mastered")).toHaveLength(4);
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("sinaliza os pré-requisitos pendentes de outras Skills, mesmo com domínio declarado", async () => {
+  const topic = (id: number, prerequisites: Prerequisite[]): Topic => ({
+    id,
+    slug: `topic-${id}`,
+    title: `Topic ${id}`,
+    difficulty: "FOUNDATIONAL",
+    estimatedHours: 1,
+    status: "not_started",
+    prerequisites,
+  });
+  const ref = (id: number, status: TopicStatus): Prerequisite => ({
+    id,
+    slug: `topic-${id}`,
+    title: `Topic ${id}`,
+    status,
+  });
+  const curriculum = [track(1, "AI Foundations", "TECHNICAL", ["python", "ml"])];
+  curriculum[0].skills[1].modules = [
+    {
+      id: 1,
+      slug: "m",
+      title: "M",
+      topics: [
+        topic(1, [ref(8, "not_started"), ref(9, "done")]),
+        // 1 é da própria Skill, e 8 se repete.
+        topic(2, [ref(1, "not_started"), ref(8, "not_started")]),
+      ],
+    },
+  ];
+  vi.mocked(fetchCurriculumTree).mockResolvedValue(curriculum);
+  await openDiagnostic();
+  await answer("Skill python", "Domino bem");
+  await answer("Skill ml", "Domino bem");
+  click("Continuar");
+  expect(row("Skill ml").textContent).toContain("1 pré-requisito pendente");
+  expect(row("Skill ml").textContent).toContain("Topic 8 (não iniciado)");
+  expect(row("Skill python").textContent).not.toContain("pré-requisito");
 });
