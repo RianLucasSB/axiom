@@ -44,11 +44,15 @@ estão no `CLAUDE.md` da raiz.
 
 ```
 scripts/
+  evidence-login.mts            hook de setup que entra pelo login local
   evidence-shot.mts             comando `pnpm evidence:shot <rota> <nome>`
   evidence-setup.example.mts    modelo de hook para autenticar/semear dados
 app/
   layout.tsx          layout raiz
   page.tsx            página inicial (placeholder)
+  login/              tela de login (e-mail/senha e Google)
+  auth.ts             chamadas de login, logout e /api/me, com o token CSRF
+  session-panel.tsx   mostra quem entrou e o botão de sair
   backend-status.tsx  componente client que exibe o status de /api/health
   health.ts           chamada a /api/health e normalização de erros
 ```
