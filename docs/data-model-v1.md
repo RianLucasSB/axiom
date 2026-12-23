@@ -6,8 +6,9 @@ Por decisão de escopo (PRD seção 15): **o desenho físico (tipos de coluna, �
 
 ## Identity & Profile
 
-- **User** — id, email, name, auth_method, timezone, created_at
-- **UserPreference** — user_id, study_window_start, study_window_end, weekly_hours_target
+- **User** — id, email, name, timezone, created_at
+- **LoginIdentity** — user_id, auth_method (password | google), password_hash (só password), google_subject (só google), created_at *(um User pode ter os dois métodos, no máximo um de cada; substitui o antigo `User.auth_method` — ADR-0004)*
+- **UserPreference** — user_id, study_window_start, study_window_end, weekly_hours_target *(criada vazia junto com o User)*
 
 ## Goals & Career (parte mínima usada no Onboarding)
 
@@ -61,6 +62,8 @@ Não é uma tabela nova — é um `Evidence` com `type = diagnostic`, gerado em 
 ## Relacionamentos principais
 
 ```
+User ──1:N── LoginIdentity
+User ──1:1── UserPreference
 User ──1:N── Goal ──N:1── CareerTrack
 User ──1:N── UserTopicProgress ──N:1── Topic ──N:1── Module ──N:1── Skill ──N:1── LearningTrack
 Topic ──N:N── Topic (TopicPrerequisite)
