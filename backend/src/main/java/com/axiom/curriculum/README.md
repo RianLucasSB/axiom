@@ -62,6 +62,19 @@ Sem linha na tabela, o Topic está `not_started`. O banco recusa timestamps que 
 
 `GET /api/curriculum/progress` responde `{"tracks": [{id, slug, title, kind, doneTopics, totalTopics}]}`, na ordem do currículo. Só Topics `done` contam. Trilhas sem progresso, ou sem Topics, também vêm, com zero. Não há total geral, porque o Inglês nunca se soma às trilhas técnicas (`CONTEXT.md`), nem Mastery (ADR-0003). O percentual é calculado pelo cliente.
 
+### Status dos recursos
+
+Migration: `V12__user_resource_statuses.sql`. Segue o progresso do Topic: tem `user_id`, passa por `UserScopedJdbc`, e sem linha o recurso está `not_started`.
+
+`PUT /api/resources/{id}/status` com `{"status": "not_started" | "in_progress" | "done"}` responde 200 com `{"status"}`; `400 invalid_request` para corpo, status ou id inválido; `404 not_found` se o recurso não existe. Qualquer status pode seguir qualquer outro. Não há timestamps, porque o modelo não os prevê. O recurso é identificado pelo `id`, que vem no `GET /api/topics/{slug}`: ele não tem slug.
+
+Marcar um recurso não muda o progresso do Topic, o status da Activity gerada dele nem o Mastery.
+
+**Exclusão**: a chave para `learning_resources` não age no `delete`, como as demais.
+
+- Excluir o **Topic** falha com 409 se algum usuário tem status em um recurso dele. Com `cascade`, os status sumiriam sem aviso, porque a exclusão do Topic apaga os recursos.
+- Excluir só o **recurso** (AXI-28) deve apagar antes, na mesma transação e por `UserScopedJdbc`, o status do usuário da sessão. Se outro usuário também tem status nele, a chave recusa e tudo é desfeito: um usuário não apaga dados de outro.
+
 ## Edição manual
 
 `CurriculumEditController` → `CurriculumEditor`. Endpoints e erros em [`backend/README.md`](../../../../../../README.md#editar-o-currículo).
@@ -77,7 +90,7 @@ Quem decide se um item está em uso são as chaves estrangeiras, não consultas 
 | Ao excluir um Topic | O que acontece |
 |---|---|
 | Outro Topic o tem como pré-requisito | 409 com a lista dos dependentes |
-| Progresso, status de Activity ou qualquer outra linha que aponte para o Topic, seus recursos ou suas Activities, de qualquer usuário | 409. Um progresso que voltou para `not_started` ainda é uma linha, e também bloqueia. |
+| Progresso, status de recurso, status de Activity ou qualquer outra linha que aponte para o Topic, seus recursos ou suas Activities, de qualquer usuário | 409. Um progresso que voltou para `not_started` ainda é uma linha, e também bloqueia. |
 | Objetivos, recursos e os pré-requisitos que o próprio Topic declara | excluídos junto: são a definição dele |
 | Activities geradas dos recursos dele | excluídas junto: são derivadas, e a geração as recria se o Topic voltar |
 | Activities sem recurso de origem | 409: não vieram do currículo |
@@ -91,9 +104,9 @@ Skill com Modules ou com Evidence, e Module com Topics, também respondem 409.
 `CurriculumReadController` → `CurriculumReader`, só com `select`. Todo item do currículo traz `id` e `slug`.
 
 - `GET /api/curriculum/tree`: `{"tracks": [{id, slug, title, kind, skills: [{id, slug, title, description, modules: [{id, slug, title, topics: [{id, slug, title, difficulty, estimatedHours, status, prerequisites: [{id, slug, title, status}]}]}]}]}]}`. Níveis sem filhos vêm com lista vazia, e sem currículo importado `tracks` é `[]`.
-- `GET /api/topics/{slug}`: `{id, slug, title, difficulty, estimatedHours, learningTrack: {id, slug, title, kind}, skill, module, learningObjectives: [{id, description}], learningResources: [{id, type, title, url, priority, notes}], prerequisites: [{id, slug, title, status}], progress: {status, startedAt, completedAt}}`. `url`, `notes`, `startedAt` e `completedAt` podem ser `null`.
+- `GET /api/topics/{slug}`: `{id, slug, title, difficulty, estimatedHours, learningTrack: {id, slug, title, kind}, skill, module, learningObjectives: [{id, description}], learningResources: [{id, type, title, url, priority, notes, status}], prerequisites: [{id, slug, title, status}], progress: {status, startedAt, completedAt}}`. `url`, `notes`, `startedAt` e `completedAt` podem ser `null`.
 
-`status` e `progress` são o progresso de conteúdo do usuário da sessão, com os mesmos valores do `PUT /api/topics/{slug}/progress`. Um pré-requisito está pendente quando o `status` dele não é `done`.
+`status` e `progress` são o progresso de conteúdo do usuário da sessão, com os mesmos valores do `PUT /api/topics/{slug}/progress`; em `learningResources`, `status` é o do `PUT /api/resources/{id}/status`. Um pré-requisito está pendente quando o `status` dele não é `done`.
 
 | Escolha | Motivo |
 |---|---|
@@ -102,7 +115,7 @@ Skill com Modules ou com Evidence, e Module com Topics, também respondem 409.
 | Só pré-requisitos diretos | É o que o YAML declara. |
 | Uma transação `REPEATABLE READ` por leitura | São várias consultas: sem isso, uma importação simultânea poderia aparecer pela metade. |
 | Progresso como campo destas respostas, não em endpoint próprio | O Roadmap sai em uma requisição, e definição e progresso vêm da mesma transação. |
-| Progresso lido por `TopicProgressRepository` (`UserScopedJdbc`) | O `CurriculumReader` é `@SharedData`: o SQL dele só toca nas tabelas compartilhadas. |
+| Progresso lido por `TopicProgressRepository` e `ResourceStatusRepository` (`UserScopedJdbc`) | O `CurriculumReader` é `@SharedData`: o SQL dele só toca nas tabelas compartilhadas. |
 | Sem Mastery | Progresso não é Mastery (ADR-0003). |
 
 ## Importador
