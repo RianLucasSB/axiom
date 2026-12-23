@@ -84,10 +84,15 @@
 
 .activities {
   display: grid;
-  gap: 12px;
+  gap: 24px;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.activityItem {
+  display: grid;
+  gap: 8px;
 }
 
 .activity {

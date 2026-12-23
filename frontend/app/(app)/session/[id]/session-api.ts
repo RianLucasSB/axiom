@@ -29,6 +29,11 @@ export type ActionResult =
   | { kind: "ok"; reading: Reading }
   | { kind: "error"; error: ActionError };
 
+/** De onde a sessão começa. A da Activity também fica associada ao Topic dela. */
+export type SessionOrigin = { topicSlug: string } | { activityId: number };
+export type StartError = "unauthenticated" | "invalid_origin" | "unavailable";
+export type StartResult = { kind: "ok"; id: string } | { kind: "error"; error: StartError };
+
 const ERRORS_BY_STATUS: Record<number, ActionError> = {
   401: "unauthenticated",
   404: "not_found",
@@ -45,6 +50,25 @@ export async function fetchSession(id: string, signal?: AbortSignal): Promise<Re
 /** A sessão em andamento ou pausada, ou null se não houver. Lança em falha. */
 export async function fetchActiveSession(signal?: AbortSignal): Promise<Reading | null> {
   return read("/api/sessions/active", 204, signal);
+}
+
+/** O id da sessão criada ou, se já houver uma em andamento ou pausada, o dela. */
+export async function startSession(origin: SessionOrigin): Promise<StartResult> {
+  try {
+    const response = await send("POST", "/api/sessions", origin);
+    if (response.ok) return { kind: "ok", id: ((await response.json()) as StudySession).id };
+    await response.text();
+    if (response.status === 401) return { kind: "error", error: "unauthenticated" };
+    if (response.status === 400) return { kind: "error", error: "invalid_origin" };
+    if (response.status === 409) {
+      const active = await fetchActiveSession();
+      // Sem sessão ativa, ela terminou nesse intervalo: tentar de novo cria uma.
+      if (active) return { kind: "ok", id: active.session.id };
+    }
+  } catch {
+    // Sem resposta utilizável: mesmo tratamento dos demais erros.
+  }
+  return { kind: "error", error: "unavailable" };
 }
 
 /** `conflict`: o estado já não permite a ação, porque mudou desde a última leitura. */
