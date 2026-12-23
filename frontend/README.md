@@ -27,6 +27,7 @@ BACKEND_URL=http://localhost:9090 pnpm dev
 ```bash
 pnpm lint         # ESLint (eslint-config-next)
 pnpm typecheck    # next typegen + tsc --noEmit
+pnpm test         # Vitest + Testing Library
 ```
 
 ## Screenshots de evidência
@@ -55,4 +56,7 @@ app/
   session-panel.tsx   mostra quem entrou e o botão de sair
   backend-status.tsx  componente client que exibe o status de /api/health
   health.ts           chamada a /api/health e normalização de erros
+  demo/markdown-editor/   página de demonstração do editor (/demo/markdown-editor)
+components/
+  markdown-editor/    editor markdown compartilhado (Topic Detail e Study Session)
 ```
