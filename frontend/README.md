@@ -57,7 +57,8 @@ app/
   (app)/              páginas que exigem sessão
     app-shell.tsx     menu, usuário logado e verificação da sessão em /api/me
     goals/            lista, criação, edição e exclusão de Goals
-    roadmap/          árvore Learning Track → Skill → Module → Topic, somente leitura
+    roadmap/          árvore Learning Track → Skill → Module → Topic, somente leitura,
+                      com aviso de pré-requisitos pendentes
     dashboard/ topics/[slug]/ session/[id]/   (placeholders)
   (public)/           páginas sem sessão
     login/            tela de login (e-mail/senha e Google)
