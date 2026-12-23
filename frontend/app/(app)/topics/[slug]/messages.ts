@@ -38,3 +38,9 @@ export const PROGRESS_ERROR_MESSAGES: Record<ProgressError, string> = {
   not_found: "Este Topic não existe mais.",
   unavailable: "Não foi possível salvar o progresso agora. Tente de novo.",
 };
+
+export const ACTIVITY_ERROR_MESSAGES: Record<ProgressError, string> = {
+  unauthenticated: "Sua sessão terminou. Entre de novo para continuar.",
+  not_found: "Esta Activity não existe mais.",
+  unavailable: "Não foi possível salvar a Activity agora. Tente de novo.",
+};

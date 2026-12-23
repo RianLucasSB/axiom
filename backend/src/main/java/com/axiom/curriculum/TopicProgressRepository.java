@@ -22,11 +22,25 @@ class TopicProgressRepository {
         this.jdbc = jdbc;
     }
 
-    /** Progress of the current user by Topic id. Topics without a saved row are absent: they are not started. */
+    /**
+     * Progress of the current user by Topic id. Absent Topics are not started.
+     *
+     * <p>A Topic without a saved row is in progress while the user has started or completed any of its Activities. This
+     * is derived on every read and never saved, so it covers whatever changes an Activity, disappears when the Activity
+     * is reopened, and never replaces a status the user has chosen. The Activity tables belong to the execution module
+     * and are only read here (ADR-0001).
+     */
     Map<Long, TopicProgress> findAll() {
         return jdbc.sql("""
                         select topic_id, status, started_at, completed_at
-                        from user_topic_progress where user_id = :currentUserId""")
+                        from user_topic_progress where user_id = :currentUserId
+                        union all
+                        select distinct a.topic_id, 'IN_PROGRESS', cast(null as timestamptz), cast(null as timestamptz)
+                        from user_activity_statuses s
+                        join activities a on a.id = s.activity_id
+                        where s.user_id = :currentUserId and s.status <> 'NOT_STARTED'
+                          and not exists (select 1 from user_topic_progress p
+                                          where p.topic_id = a.topic_id and p.user_id = :currentUserId)""")
                 .query((rs, row) -> Map.entry(rs.getLong("topic_id"), map(rs, row))).list().stream()
                 .collect(toMap(Map.Entry::getKey, Map.Entry::getValue));
     }
