@@ -1,0 +1,28 @@
+# Módulo execution
+
+Activities, Study Sessions e Routine Availability (termos em [`CONTEXT.md`](../../../../../../../CONTEXT.md), modelo lógico em [`docs/data-model-v1.md`](../../../../../../../docs/data-model-v1.md)).
+
+## Activities
+
+Migration: `V9__activities.sql`. `GET /api/topics/{slug}/activities` lista as Activities do Topic com o status do usuário da sessão: prioridade mais alta primeiro e, na mesma prioridade, a ordem do currículo. Topic inexistente responde 404; Topic sem Activities, `[]`.
+
+### Decisão: a definição é compartilhada, o status é do usuário
+
+- `activities` não tem `user_id` nem `status`. As linhas vêm do currículo, que é igual para todos, e copiá-las por usuário obrigaria cada mudança do currículo a atualizar todas as cópias.
+- `user_activity_statuses` guarda o que é pessoal: o status (`NOT_STARTED`, `IN_PROGRESS`, `DONE`), por `(user_id, activity_id)`, lido só por `UserScopedJdbc`. Sem linha, a Activity está `NOT_STARTED`.
+- O status é progresso de conteúdo. Nada aqui escreve Evidence ou Mastery (ADR-0003).
+- Ainda não existe Activity criada por um usuário. Quando existir (AXI-43), ela precisa de dono, e a listagem, de filtrar por ele.
+
+### Decisão: Activities mínimas geradas dos recursos primários
+
+A aplicação gera uma Activity por Learning Resource `PRIMARY`, sempre que sobe (`ActivityGeneration`). Isso inclui os comandos administrativos: depois de um comando que importe o currículo, a geração roda no fim do mesmo processo.
+
+| Regra | Motivo |
+|---|---|
+| Título e tipo iguais aos do recurso | São os dados que existem; nada é inventado. |
+| Duração = `estimated_hours` do Topic dividido igualmente entre os recursos primários | Os recursos não têm duração própria. É uma estimativa. |
+| Prioridade `HIGH`; desempate pela ordem do recurso | Todas vêm de recursos primários. `MEDIUM` e `LOW` ficam para Activities de outras origens. |
+| `learning_resource_id` único | Repetir a geração atualiza a linha em vez de duplicar, e o id (e o status dos usuários) se mantém. |
+| Nunca apaga | Um recurso que deixa de ser primário mantém a Activity já gerada, porque pode haver status de usuários nela. |
+
+Topics sem recurso primário, como os de "entrega da fase", ficam sem Activities.
