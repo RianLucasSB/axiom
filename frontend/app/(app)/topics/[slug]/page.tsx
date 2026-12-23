@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { MasteryProvider } from "@/components/mastery";
 import { TopicDetail } from "./topic-detail";
 
 export const metadata: Metadata = { title: "Topic Detail — Axiom" };
@@ -7,7 +8,9 @@ export const metadata: Metadata = { title: "Topic Detail — Axiom" };
 export default function TopicDetailPage({ params }: PageProps<"/topics/[slug]">) {
   return (
     <Suspense>
-      <TopicDetailForSlug params={params} />
+      <MasteryProvider>
+        <TopicDetailForSlug params={params} />
+      </MasteryProvider>
     </Suspense>
   );
 }
