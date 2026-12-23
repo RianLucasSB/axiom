@@ -66,7 +66,8 @@ app/
     roadmap/          árvore Learning Track → Skill → Module → Topic, somente leitura,
                       com aviso de pré-requisitos pendentes
     topics/[slug]/    Topic Detail: uma seção por arquivo, compostas em topic-detail.tsx
-    session/          leva à Study Session em andamento ou pausada
+    session/          leva à Study Session em andamento ou pausada. start-session.tsx é o botão
+                      que inicia uma, ou abre a ativa, usado no Topic Detail
     session/[id]/     cronômetro e resumo; o tempo vem do servidor, somado ao decorrido
                       desde a resposta
   (public)/           páginas sem sessão

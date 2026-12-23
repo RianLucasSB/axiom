@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { StartSession } from "../../session/start-session";
 import { fetchTopic, type Topic, type TopicStatus } from "./topic-api";
 import { TopicActivities } from "./topic-activities";
 import { TopicHeader } from "./topic-header";
@@ -118,6 +119,9 @@ export function TopicDetail({ slug }: { slug: string }) {
         slug={topic.slug}
         onStatusSaved={() => setAttempt((current) => current + 1)}
       />
+      <StartSession origin={{ topicSlug: topic.slug }}>
+        Iniciar Study Session neste Topic
+      </StartSession>
       <TopicNotes topicSlug={topic.slug} />
     </article>
   );
