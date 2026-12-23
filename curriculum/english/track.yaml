@@ -1,0 +1,18 @@
+slug: english
+title: English Track
+kind: english
+skills:
+  - slug: technical-english-conversation
+    title: Conversar sobre temas técnicos em inglês
+    description: Usar vocabulário técnico corretamente e sustentar uma conversa técnica em inglês sem preparo prévio.
+    modules:
+      - slug: technical-english-basics
+        title: Vocabulário, speaking e listening
+        topics: [technical-vocabulary, speaking-listening-practice]
+  - slug: professional-english-communication
+    title: Comunicar-se em entrevistas e apresentações em inglês
+    description: Responder perguntas comportamentais e apresentar decisões de arquitetura em inglês.
+    modules:
+      - slug: interviews-and-presentations-in-english
+        title: Entrevistas e apresentações
+        topics: [behavioral-communication-english, architecture-presentations-english]

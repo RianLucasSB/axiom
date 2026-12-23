@@ -7,6 +7,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -49,7 +50,7 @@ class CurriculumSchemaIntegrationTest {
 
     @BeforeEach
     void saveOneRowPerLevel() {
-        track = learningTracks.save(new LearningTrack(null, "test-track", "Track", 1));
+        track = learningTracks.save(new LearningTrack(null, "test-track", "Track", TrackKind.TECHNICAL, 1));
         skill = skills.save(new Skill(null, track.id(), "test-skill", "Skill", "Description", 2));
         module = modules.save(new Module(null, skill.id(), "test-module", "Module", 3));
         topic = topics.save(new Topic(null, module.id(), "test-topic", "Topic", Difficulty.INTERMEDIATE, 6, 4));
@@ -65,7 +66,7 @@ class CurriculumSchemaIntegrationTest {
 
     @ParameterizedTest
     @CsvSource({
-            "learning_tracks, 'slug, title, sort_order'",
+            "learning_tracks, 'slug, title, kind, sort_order'",
             "skills, 'learning_track_id, slug, title, sort_order'",
             "modules, 'skill_id, slug, title, sort_order'",
             "topics, 'module_id, slug, title, difficulty, estimated_hours, sort_order'"
@@ -116,6 +117,21 @@ class CurriculumSchemaIntegrationTest {
         assertThatThrownBy(() -> jdbc.update("update topics set difficulty = 'EASY' where id = ?", topic.id()))
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("topics_difficulty_check");
+    }
+
+    @ParameterizedTest
+    @EnumSource
+    void everyTrackKindIsAcceptedByTheDatabase(TrackKind kind) {
+        LearningTrack saved = learningTracks.save(new LearningTrack(null, "test-kind", "Track", kind, 1));
+
+        assertThat(learningTracks.findById(saved.id())).contains(saved);
+    }
+
+    @Test
+    void unknownTrackKindIsRejected() {
+        assertThatThrownBy(() -> jdbc.update("update learning_tracks set kind = 'OTHER' where id = ?", track.id()))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("learning_tracks_kind_check");
     }
 
     @Test

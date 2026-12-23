@@ -1,0 +1,28 @@
+slug: production-ai-system-design
+title: Production AI & System Design
+kind: technical
+skills:
+  - slug: production-ai-operations
+    title: Operar sistemas de IA em produção com qualidade, segurança e custo controlado
+    description: Instrumentar uma aplicação de LLM, mitigar prompt injection e limitar custos com cache e fallback.
+    modules:
+      - slug: ai-observability-security-and-cost
+        title: Observabilidade, segurança e custos
+        topics: [ai-evaluation-observability, ai-security-guardrails, ai-cost-reliability]
+  - slug: system-design
+    title: Projetar sistemas distribuídos escaláveis
+    description: Desenhar um sistema distribuído simples considerando escalabilidade e disponibilidade.
+    modules:
+      - slug: system-design-basics
+        title: Fundamentos de system design
+        topics: [system-design-fundamentals]
+  - slug: cloud-deployment
+    title: Implantar aplicações na AWS com Docker e CI/CD
+    description: Empacotar uma aplicação em container e levá-la à produção por um pipeline de CI/CD.
+    modules:
+      - slug: cloud-and-delivery-pipeline
+        title: Nuvem, containers e pipeline
+        topics: [aws-docker-cicd]
+      - slug: cloud-deployment-delivery
+        title: Entrega da fase
+        topics: [axiom-production-deploy]

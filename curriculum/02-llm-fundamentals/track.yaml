@@ -1,0 +1,21 @@
+slug: llm-fundamentals
+title: LLM Fundamentals
+kind: technical
+skills:
+  - slug: text-representation
+    title: Representar e comparar textos com tokens e embeddings
+    description: Explicar tokenização e usar embeddings para medir similaridade semântica entre textos.
+    modules:
+      - slug: tokens-and-embeddings
+        title: Tokens e embeddings
+        topics: [nlp-and-tokenization, embeddings]
+      - slug: text-representation-delivery
+        title: Entrega da fase
+        topics: [semantic-similarity-project]
+  - slug: llm-internals
+    title: Explicar como LLMs funcionam, do Transformer à inferência
+    description: Explicar self-attention, diferenciar pre-training, fine-tuning e in-context learning, e o que afeta custo e latência.
+    modules:
+      - slug: transformers-training-and-inference
+        title: Transformer, treinamento e inferência
+        topics: [transformer-architecture, llm-training-inference]

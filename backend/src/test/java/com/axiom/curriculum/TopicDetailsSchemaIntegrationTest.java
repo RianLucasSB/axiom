@@ -57,7 +57,7 @@ class TopicDetailsSchemaIntegrationTest {
 
     @BeforeEach
     void saveTwoTopics() {
-        long track = learningTracks.save(new LearningTrack(null, "test-track", "Track", 1)).id();
+        long track = learningTracks.save(new LearningTrack(null, "test-track", "Track", TrackKind.TECHNICAL, 1)).id();
         long skill = skills.save(new Skill(null, track, "test-skill", "Skill", null, 1)).id();
         long module = modules.save(new Module(null, skill, "test-module", "Module", 1)).id();
         basics = topics.save(new Topic(null, module, "test-basics", "Basics", Difficulty.FOUNDATIONAL, 4, 1)).id();

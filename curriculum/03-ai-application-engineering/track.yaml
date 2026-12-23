@@ -1,0 +1,21 @@
+slug: ai-application-engineering
+title: AI Application Engineering
+kind: technical
+skills:
+  - slug: llm-api-integration
+    title: Integrar APIs de LLM em aplicações
+    description: Usar prompting, saída estruturada, function calling e streaming de forma confiável em uma aplicação.
+    modules:
+      - slug: llm-api-usage
+        title: Prompting, saídas estruturadas e streaming
+        topics: [llm-apis-and-prompting, structured-outputs-function-calling, streaming-responses]
+  - slug: rag-applications
+    title: Construir e avaliar aplicações com RAG
+    description: Implementar indexação, retrieval e geração sobre documentos próprios e avaliar qualidade, custo e latência.
+    modules:
+      - slug: rag-and-evaluation
+        title: RAG e avaliação
+        topics: [rag-fundamentals, llm-application-evaluation]
+      - slug: rag-applications-delivery
+        title: Entrega da fase
+        topics: [personal-tutor-project]

@@ -1,15 +1,16 @@
 package com.axiom.identity;
 
 import java.time.ZoneId;
-import java.util.List;
+import java.util.Set;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
-import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
+
+import com.axiom.admin.AdminCommand;
 
 /**
  * Administrative command (ADR-0004): creates a user with a password, or resets a password and revokes the user's
@@ -18,7 +19,7 @@ import org.springframework.stereotype.Component;
  */
 @Component
 @ConditionalOnProperty("axiom.command")
-class UserAdminCommand implements ApplicationRunner {
+class UserAdminCommand implements AdminCommand {
 
     private static final int MIN_PASSWORD_LENGTH = 12;
 
@@ -35,17 +36,21 @@ class UserAdminCommand implements ApplicationRunner {
     }
 
     @Override
-    public void run(ApplicationArguments args) {
-        String command = required(args, "axiom.command");
-        String email = required(args, "email");
+    public Set<String> names() {
+        return Set.of("create-user", "reset-password");
+    }
+
+    @Override
+    public void run(String command, ApplicationArguments args) {
+        String email = AdminCommand.required(args, "email");
         String password = System.getenv("AXIOM_USER_PASSWORD");
         if (password == null || password.length() < MIN_PASSWORD_LENGTH) {
             throw new IllegalArgumentException(
                     "AXIOM_USER_PASSWORD must have at least " + MIN_PASSWORD_LENGTH + " characters");
         }
         switch (command) {
-            case "create-user" -> createUser(email, required(args, "name"),
-                    ZoneId.of(required(args, "timezone")).getId(), password);
+            case "create-user" -> createUser(email, AdminCommand.required(args, "name"),
+                    ZoneId.of(AdminCommand.required(args, "timezone")).getId(), password);
             case "reset-password" -> resetPassword(email, password);
             default -> throw new IllegalArgumentException("Unknown command: " + command);
         }
@@ -67,13 +72,5 @@ class UserAdminCommand implements ApplicationRunner {
         }
         throttle.clearAccount(email);
         log.info("Password of user {} replaced and sessions revoked", user.id());
-    }
-
-    private static String required(ApplicationArguments args, String option) {
-        List<String> values = args.getOptionValues(option);
-        if (values == null || values.size() != 1 || values.getFirst().isBlank()) {
-            throw new IllegalArgumentException("Missing option --" + option);
-        }
-        return values.getFirst().strip();
     }
 }

@@ -1,0 +1,28 @@
+slug: ai-foundations
+title: AI Foundations
+kind: technical
+skills:
+  - slug: data-analysis-with-python
+    title: Manipular e analisar dados com Python
+    description: Carregar, filtrar, agrupar e limpar dados tabulares com pandas.
+    modules:
+      - slug: python-data-basics
+        title: Python e pandas
+        topics: [python-for-data]
+  - slug: machine-learning-modeling
+    title: Treinar e avaliar modelos de Machine Learning
+    description: Escolher o paradigma adequado, treinar um modelo simples, avaliá-lo e explicar as decisões do pipeline.
+    modules:
+      - slug: machine-learning-basics
+        title: Fundamentos de Machine Learning
+        topics: [ml-paradigms-overview, ml-fundamentals-supervised-unsupervised]
+      - slug: machine-learning-delivery
+        title: Entrega da fase
+        topics: [ml-experiment-project]
+  - slug: neural-networks
+    title: Explicar como redes neurais aprendem
+    description: Explicar forward propagation, loss, backpropagation, gradiente descendente e funções de ativação.
+    modules:
+      - slug: neural-networks-basics
+        title: Fundamentos de redes neurais
+        topics: [neural-networks-foundations]

@@ -26,6 +26,8 @@ interface TopicPrerequisiteRepository extends Repository<TopicPrerequisite, Long
             """)
     void remove(long topicId, long prerequisiteTopicId);
 
+    List<TopicPrerequisite> findAll();
+
     List<TopicPrerequisite> findByTopicId(long topicId);
 
     List<TopicPrerequisite> findByPrerequisiteTopicId(long prerequisiteTopicId);
