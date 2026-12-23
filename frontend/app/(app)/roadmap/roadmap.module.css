@@ -64,6 +64,7 @@
 }
 
 .topic {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -74,6 +75,42 @@
 .topic a {
   color: inherit;
   overflow-wrap: anywhere;
+}
+
+.warning {
+  flex-basis: 100%;
+}
+
+.warning button {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--warning);
+  font: inherit;
+  font-size: 0.875rem;
+  text-align: left;
+  cursor: help;
+}
+
+/* Posicionado pelo .topic, para nunca passar da largura da lista em telas estreitas. */
+.tooltip {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 1;
+  display: grid;
+  gap: 4px;
+  max-width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--warning);
+  border-radius: 8px;
+  background: var(--bg);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.tooltip[hidden] {
+  display: none;
 }
 
 .empty {

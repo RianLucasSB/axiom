@@ -4,6 +4,7 @@
   --fg: #171717;
   --muted: #666666;
   --error: #b42318;
+  --warning: #8a5a00;
   --border: #e5e5e5;
 }
 
@@ -13,6 +14,7 @@
     --fg: #ededed;
     --muted: #a1a1a1;
     --error: #ff7b72;
+    --warning: #e3b341;
     --border: #2e2e2e;
   }
 }
