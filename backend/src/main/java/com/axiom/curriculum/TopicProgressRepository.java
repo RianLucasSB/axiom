@@ -1,9 +1,12 @@
 package com.axiom.curriculum;
 
+import static java.util.stream.Collectors.toMap;
+
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.util.Map;
 
 import org.springframework.stereotype.Repository;
 
@@ -17,6 +20,15 @@ class TopicProgressRepository {
 
     TopicProgressRepository(UserScopedJdbc jdbc) {
         this.jdbc = jdbc;
+    }
+
+    /** Progress of the current user by Topic id. Topics without a saved row are absent: they are not started. */
+    Map<Long, TopicProgress> findAll() {
+        return jdbc.sql("""
+                        select topic_id, status, started_at, completed_at
+                        from user_topic_progress where user_id = :currentUserId""")
+                .query((rs, row) -> Map.entry(rs.getLong("topic_id"), map(rs, row))).list().stream()
+                .collect(toMap(Map.Entry::getKey, Map.Entry::getValue));
     }
 
     /**

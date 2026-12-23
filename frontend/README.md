@@ -58,7 +58,8 @@ app/
     app-shell.tsx     menu, usuário logado e verificação da sessão em /api/me
     goals/            lista, criação, edição e exclusão de Goals
     dashboard/        a página só compõe cards; cada card busca os próprios dados
-    roadmap/ topics/[slug]/ session/[id]/   (placeholders)
+    roadmap/          árvore Learning Track → Skill → Module → Topic, somente leitura
+    topics/[slug]/ session/[id]/   (placeholders)
   (public)/           páginas sem sessão
     login/            tela de login (e-mail/senha e Google)
     demo/markdown-editor/   demonstração do editor (/demo/markdown-editor)
