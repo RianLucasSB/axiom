@@ -1,6 +1,7 @@
 package com.axiom.assessment;
 
 import java.util.Optional;
+import java.util.Set;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -20,5 +21,9 @@ class SkillCatalog {
 
     Optional<Long> findIdBySlug(String slug) {
         return jdbc.sql("select id from skills where slug = :slug").param("slug", slug).query(Long.class).optional();
+    }
+
+    Set<String> findAllSlugs() {
+        return jdbc.sql("select slug from skills").query(String.class).set();
     }
 }
