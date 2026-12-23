@@ -16,6 +16,17 @@ const MENU = [
   { label: "Goals", section: "/goals", href: "/goals" },
 ] as const;
 
+const ONBOARDING = "/onboarding";
+
+/**
+ * Quem ainda precisa do onboarding só vê as rotas dele. Quem já passou por ele continua
+ * podendo abri-lo, porque o Diagnostic pode ser refeito.
+ */
+function isGated(user: CurrentUser, pathname: string) {
+  const inOnboarding = pathname === ONBOARDING || pathname.startsWith(`${ONBOARDING}/`);
+  return user.onboardingRequired && !inOnboarding;
+}
+
 type State =
   | { kind: "loading" }
   | { kind: "authenticated"; user: CurrentUser }
@@ -37,6 +48,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         if (controller.signal.aborted) return;
         if (user) {
           setState({ kind: "authenticated", user });
+          // Só a resposta recém-lida redireciona. Com o estado guardado, quem acabou de
+          // concluir o onboarding voltaria para ele.
+          if (isGated(user, pathname)) router.replace(ONBOARDING);
         } else {
           setState({ kind: "loading" });
           router.replace("/login");
@@ -45,7 +59,11 @@ export function AppShell({ children }: { children: ReactNode }) {
       () => {
         if (controller.signal.aborted) return;
         // Uma falha passageira não tira da tela quem já foi verificado.
-        setState((current) => (current.kind === "authenticated" ? current : { kind: "error" }));
+        setState((current) =>
+          current.kind === "authenticated" && !isGated(current.user, pathname)
+            ? current
+            : { kind: "error" },
+        );
       },
     );
     return () => controller.abort();
@@ -68,24 +86,32 @@ export function AppShell({ children }: { children: ReactNode }) {
     router.replace("/login");
   }
 
+  const gated = state.kind === "authenticated" && isGated(state.user, pathname);
+  const visible = state.kind === "authenticated" && !gated;
+  // No onboarding obrigatório, todo link do menu voltaria para a mesma página.
+  const showMenu =
+    state.kind === "authenticated" ? !state.user.onboardingRequired : !pathname.startsWith(ONBOARDING);
+
   return (
     <div className={styles.shell}>
       <header className={styles.sidebar}>
         <span className={styles.brand}>Axiom</span>
-        <nav aria-label="Principal">
-          <ul className={styles.menu}>
-            {MENU.map(({ label, section, href }) => {
-              const active = pathname === section || pathname.startsWith(`${section}/`);
-              return (
-                <li key={section}>
-                  <Link href={href} aria-current={active ? "page" : undefined}>
-                    {label}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
+        {showMenu && (
+          <nav aria-label="Principal">
+            <ul className={styles.menu}>
+              {MENU.map(({ label, section, href }) => {
+                const active = pathname === section || pathname.startsWith(`${section}/`);
+                return (
+                  <li key={section}>
+                    <Link href={href} aria-current={active ? "page" : undefined}>
+                      {label}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+        )}
         {state.kind === "authenticated" && (
           <div className={styles.user}>
             <span>{state.user.name}</span>
@@ -101,7 +127,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         )}
       </header>
       <main className={styles.content}>
-        {state.kind === "loading" && <p>Verificando sessão…</p>}
+        {(state.kind === "loading" || gated) && <p>Verificando sessão…</p>}
         {state.kind === "error" && (
           <>
             <p role="alert" className="form-error">
@@ -114,11 +140,11 @@ export function AppShell({ children }: { children: ReactNode }) {
             </p>
           </>
         )}
-        {/* Sem sessão confirmada, a página fica oculta, mas continua na árvore: o Next
-            valida o prerender dela. A key descarta o estado de outro usuário. */}
+        {/* Sem sessão confirmada ou antes do onboarding, a página fica oculta, mas continua
+            na árvore: o Next valida o prerender dela. A key descarta o estado de outro usuário. */}
         <div
           key={state.kind === "authenticated" ? state.user.id : "anonymous"}
-          hidden={state.kind !== "authenticated"}
+          hidden={!visible}
         >
           {children}
         </div>

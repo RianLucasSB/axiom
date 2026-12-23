@@ -13,7 +13,8 @@ import org.junit.jupiter.params.provider.MethodSource;
 /** ADR-0001: domain modules must not depend directly on each other. */
 class ModuleBoundariesTest {
 
-    static final List<String> MODULES = List.of("identity", "goals", "curriculum", "execution", "knowledge");
+    static final List<String> MODULES = List.of("identity", "goals", "curriculum", "execution", "knowledge",
+            "assessment");
 
     static final JavaClasses CLASSES = new ClassFileImporter()
             .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)

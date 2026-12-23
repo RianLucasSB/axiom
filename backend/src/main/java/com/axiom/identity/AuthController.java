@@ -36,14 +36,16 @@ class AuthController {
     private final UserRepository users;
     private final PasswordLogin passwordLogin;
     private final SessionLogin sessionLogin;
+    private final Onboarding onboarding;
     private final AuthProperties properties;
     private final JsonMapper json;
 
     AuthController(UserRepository users, PasswordLogin passwordLogin, SessionLogin sessionLogin,
-            AuthProperties properties, JsonMapper json) {
+            Onboarding onboarding, AuthProperties properties, JsonMapper json) {
         this.users = users;
         this.passwordLogin = passwordLogin;
         this.sessionLogin = sessionLogin;
+        this.onboarding = onboarding;
         this.properties = properties;
         this.json = json;
     }
@@ -132,9 +134,11 @@ class AuthController {
         throw new UnreadableCredentialsException();
     }
 
+    /** The user must already be the one of the session: {@link Onboarding} reads the current user. */
     private MeResponse toResponse(User user) {
         return new MeResponse(user.id(), user.email(), user.name(), users.findAuthMethods(user.id()),
-                user.timezone(), user.createdAt(), users.findPreference(user.id()));
+                user.timezone(), user.createdAt(), users.findPreference(user.id()),
+                onboarding.isRequired());
     }
 
     private static boolean isInvalid(String value, int maxLength) {
@@ -146,7 +150,7 @@ class AuthController {
     }
 
     record MeResponse(UUID id, String email, String name, List<String> authMethods, String timezone,
-            Instant createdAt, UserPreference preferences) {
+            Instant createdAt, UserPreference preferences, boolean onboardingRequired) {
     }
 
     private static class UnreadableCredentialsException extends RuntimeException {

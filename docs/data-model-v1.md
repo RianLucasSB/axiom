@@ -37,7 +37,7 @@ Separado das definições de currículo (que são compartilháveis/reimportávei
 
 ## Mastery & Evidence (ver ADR-0003)
 
-- **Evidence** — id, user_id, skill_id, type (diagnostic | assessment_result | self_explanation | practical_application), source_ref (tabela + id de origem), recorded_at, summary
+- **Evidence** — id, user_id, skill_id, type (diagnostic | assessment_result | self_explanation | practical_application), diagnostic_answer (só em diagnostic: never_seen | seen_not_mastered | partially_mastered | well_mastered), source_ref (tabela + id de origem), recorded_at, summary
 - **UserSkillMastery** *(projeção, não editável diretamente)* — user_id, skill_id, state (not_started | learning | needs_reinforcement | mastered), last_evidence_id, updated_at
 
 `Evidence` é imutável por triggers no banco e só é removida junto com o próprio User. `UserSkillMastery` só existe com uma `Evidence` do mesmo User e Skill em `last_evidence_id`; sem linha, o estado é `not_started`.
@@ -48,7 +48,7 @@ Regra: `UserSkillMastery.state` só é recalculado quando uma nova `Evidence` é
 
 - **Activity** — id, topic_id, learning_resource_id (nullable), type, title, estimated_duration_minutes, priority (high | medium | low), order *(compartilhada, gerada dos recursos primários)*
 - **UserActivityStatus** — user_id, activity_id, status (not_started | in_progress | done)
-- **StudySession** — id, user_id, activity_id (nullable), topic_id (nullable), planned_duration_minutes, actual_duration_minutes, started_at, ended_at, status (planned | in_progress | paused | completed)
+- **StudySession** — id, user_id, activity_id (nullable), topic_id, planned_duration_minutes (nullable), actual_duration_minutes, started_at, ended_at, status (planned | in_progress | paused | completed) *(no máximo uma `in_progress` por User; hoje só existem `in_progress` e `completed`)*
 - **Task** — id, user_id, title, date, source_activity_id (nullable), status *(itens do checklist diário/semanal — FR-08)*
 - **RoutineAvailability** — id, user_id, day_of_week, start_time, end_time, is_exception, exception_date (nullable)
 
@@ -60,7 +60,7 @@ Regra: `UserSkillMastery.state` só é recalculado quando uma nova `Evidence` é
 
 ## Diagnostic (ADR-0002)
 
-Não é uma tabela nova — é um `Evidence` com `type = diagnostic`, gerado em lote durante o Onboarding, uma linha por Skill respondida. O fluxo de onboarding em si não precisa de tabela própria: ele é um estado de UI (user ainda não tem nenhuma Evidence) resolvido ao criar as primeiras Evidences do usuário.
+Não é uma tabela nova — é um `Evidence` com `type = diagnostic`, gerado em lote durante o Onboarding, uma linha por Skill respondida. O fluxo de onboarding em si não precisa de tabela própria: ele é um estado de UI (user ainda não tem nenhuma Evidence) resolvido ao criar as primeiras Evidences do usuário. `GET /api/me` o expõe como `onboardingRequired`.
 
 ## Relacionamentos principais
 
