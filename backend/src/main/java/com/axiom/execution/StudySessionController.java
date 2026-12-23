@@ -8,6 +8,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -47,6 +48,19 @@ class StudySessionController {
         return sessions.start(topicId.get(), body.activityId(), planned)
                 .map(session -> ResponseEntity.status(HttpStatus.CREATED).body((Object) session))
                 .orElseGet(() -> error(HttpStatus.CONFLICT, "session_already_in_progress"));
+    }
+
+    @GetMapping("/{id}")
+    ResponseEntity<Object> read(@PathVariable UUID id) {
+        return sessions.find(id).map(session -> ResponseEntity.ok((Object) session))
+                .orElseGet(() -> error(HttpStatus.NOT_FOUND, "not_found"));
+    }
+
+    /** The session that makes a start answer 409. Having none is normal: 204, not an error. */
+    @GetMapping("/active")
+    ResponseEntity<Object> active() {
+        return sessions.findActive().map(session -> ResponseEntity.ok((Object) session))
+                .orElseGet(() -> ResponseEntity.noContent().build());
     }
 
     @PostMapping("/{id}/pause")

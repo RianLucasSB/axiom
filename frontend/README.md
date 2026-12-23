@@ -65,7 +65,9 @@ app/
     roadmap/          árvore Learning Track → Skill → Module → Topic, somente leitura,
                       com aviso de pré-requisitos pendentes
     topics/[slug]/    Topic Detail: uma seção por arquivo, compostas em topic-detail.tsx
-    session/[id]/     (placeholder)
+    session/          leva à Study Session em andamento ou pausada
+    session/[id]/     cronômetro e resumo; o tempo vem do servidor, somado ao decorrido
+                      desde a resposta
   (public)/           páginas sem sessão
     login/            tela de login (e-mail/senha e Google)
     demo/markdown-editor/   demonstração do editor (/demo/markdown-editor)
