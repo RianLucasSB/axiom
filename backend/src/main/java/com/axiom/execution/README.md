@@ -27,6 +27,18 @@ A aplicação gera uma Activity por Learning Resource `PRIMARY`, sempre que sobe
 
 Topics sem recurso primário, como os de "entrega da fase", ficam sem Activities.
 
+## Próximas atividades
+
+`GET /api/activities/next` sugere o primeiro Topic, na ordem do currículo, que não está concluído e cujos pré-requisitos diretos estão todos concluídos. Não usa IA nem grava nada.
+
+| Regra | Motivo |
+|---|---|
+| Uma sugestão para as trilhas técnicas e outra para o Inglês | O Inglês é uma trilha independente (`CONTEXT.md`). Com uma sugestão só, ele apareceria apenas depois de todo o currículo técnico. |
+| Só `DONE` satisfaz um pré-requisito | Um pré-requisito em andamento ainda está pendente. |
+| Mastery não entra na regra nem na resposta | A sugestão depende de progresso de conteúdo (ADR-0003). |
+| `satisfiedPrerequisites`, `inProgress` e `trackKind` compõem o motivo | O backend decide; o frontend só escreve a frase. |
+| Topic sem Activities pendentes continua sugerido, com `activities` vazia | Pulá-lo travaria os Topics que dependem dele. |
+
 ## Tasks
 
 Migration: `V13__tasks.sql`. Uma Task é um item do checklist de um dia (FR-08). Pode ser avulsa ou vinculada a uma Activity (`source_activity_id`). Endpoints e erros em [`backend/README.md`](../../../../../../README.md#plano-do-dia-tasks).

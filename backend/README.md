@@ -160,6 +160,10 @@ Toda resposta de sucesso traz `elapsedSeconds` (tempo estudado, sem as pausas) e
 
 Corpo do `POST /api/sessions`: `topicSlug` ou `activityId` (exatamente um) e, opcional, `plannedDurationMinutes` (1 a 1440). Erros: 400 `invalid_topic`, `invalid_activity` ou `invalid_request`.
 
+## Próximas atividades
+
+`GET /api/activities/next` responde `{"topics":[...]}` com no máximo um Topic das trilhas técnicas e um do Inglês, o motivo e as Activities pendentes de cada um. Regra no [README do módulo](src/main/java/com/axiom/execution/README.md#próximas-atividades).
+
 ## Dados do usuário
 
 Toda tabela com dados de um usuário tem uma coluna `user_id`, e o acesso a ela passa por `com.axiom.userdata.UserScopedJdbc`. Ele preenche `:currentUserId` com o usuário da sessão e recusa, antes de chegar ao banco, o SQL que não se limita a ele. Repositórios do Spring Data não servem para esses dados: `findById` e `findAll` não filtram por usuário.
@@ -281,6 +285,7 @@ Os testes que sobem o contexto Spring usam `TestcontainersConfiguration`: um Pos
 | `assessment.MasteryProjectionIntegrationTest` | registrar Evidence recalcula o Mastery na mesma transação; concluir Topics e Activities não o altera; erros, isolamento e registros simultâneos |
 | `MasteryWriteArchitectureTest` | só `MasteryProjection` escreve `evidence` e `user_skill_mastery`; nenhum método não privado recebe um Mastery State |
 | `execution.ActivityIntegrationTest` | geração idempotente a partir dos recursos primários; `GET /api/topics/{slug}/activities` em ordem de prioridade, com o status isolado por usuário |
+| `execution.NextTopicIntegrationTest` | Topic com pré-requisito pendente não é sugerido e aparece quando ele é concluído; Inglês sugerido à parte; isolamento por usuário, via HTTP |
 | `execution.TaskIntegrationTest` | plano por dia e por semana; Task vinculada e avulsa; concluir a Task conclui a Activity sem escrever em Mastery, Evidence ou progresso do Topic; validação e isolamento entre usuários, via HTTP |
 | `execution.StudySessionIntegrationTest` | iniciar, pausar, retomar e concluir sessões, duração sem as pausas com relógio controlado, conflito com sessão ativa (inclusive em requisições simultâneas) e isolamento por usuário |
 | `AxiomApplicationTests` | o contexto Spring sobe sem erro |
