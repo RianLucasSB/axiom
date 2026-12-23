@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useReloadMastery } from "@/components/mastery";
 import { fetchCurriculumTree, type LearningTrack } from "./curriculum-api";
+import { RefreshTreeContext } from "./refresh-tree";
 import styles from "./roadmap.module.css";
 import { TrackNode } from "./track-node";
 
@@ -29,6 +31,21 @@ export function Roadmap() {
     );
     return () => controller.abort();
   }, [attempt]);
+
+  const reloadMastery = useReloadMastery();
+  const lastRefresh = useRef(0);
+  const refreshTree = useCallback(async () => {
+    const refresh = ++lastRefresh.current;
+    try {
+      // O Mastery vem junto, para que uma Skill nova já apareça com o estado dela.
+      const [tracks] = await Promise.all([fetchCurriculumTree(), reloadMastery()]);
+      // Uma resposta antiga não pode desfazer a de uma busca iniciada depois.
+      if (refresh === lastRefresh.current) setState({ kind: "loaded", tracks });
+      return true;
+    } catch {
+      return false;
+    }
+  }, [reloadMastery]);
 
   if (state.kind === "loading") return <p>Carregando currículo…</p>;
   if (state.kind === "error") {
@@ -69,13 +86,15 @@ export function Roadmap() {
 
   // O Inglês é uma trilha independente, nunca misturada ao currículo técnico (CONTEXT.md).
   return (
-    <div className={styles.roadmap}>
-      <TrackGroup
-        title="Currículo técnico"
-        tracks={tracks.filter((track) => track.kind !== "ENGLISH")}
-      />
-      <TrackGroup title="Inglês" tracks={tracks.filter((track) => track.kind === "ENGLISH")} />
-    </div>
+    <RefreshTreeContext value={refreshTree}>
+      <div className={styles.roadmap}>
+        <TrackGroup
+          title="Currículo técnico"
+          tracks={tracks.filter((track) => track.kind !== "ENGLISH")}
+        />
+        <TrackGroup title="Inglês" tracks={tracks.filter((track) => track.kind === "ENGLISH")} />
+      </div>
+    </RefreshTreeContext>
   );
 }
 

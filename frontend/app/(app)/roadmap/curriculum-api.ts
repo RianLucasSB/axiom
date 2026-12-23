@@ -22,7 +22,7 @@ export type Skill = {
   id: number;
   slug: string;
   title: string;
-  description: string;
+  description: string | null;
   modules: Module[];
 };
 
