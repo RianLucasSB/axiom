@@ -1,0 +1,70 @@
+import { send } from "../../../api";
+
+export type TopicStatus = "not_started" | "in_progress" | "done";
+export type Difficulty = "FOUNDATIONAL" | "INTERMEDIATE" | "ADVANCED";
+export type ResourceType = "COURSE" | "BOOK" | "VIDEO" | "ARTICLE" | "DOCS" | "PRACTICE";
+export type ResourcePriority = "PRIMARY" | "COMPLEMENTARY" | "PRACTICE";
+
+export type CurriculumRef = { id: number; slug: string; title: string };
+export type LearningObjective = { id: number; description: string };
+export type Prerequisite = CurriculumRef & { status: TopicStatus };
+
+export type LearningResource = {
+  id: number;
+  type: ResourceType;
+  title: string;
+  url: string | null;
+  priority: ResourcePriority;
+  notes: string | null;
+};
+
+/** Progresso de conteúdo do usuário no Topic. Não é Mastery (ADR-0003). */
+export type TopicProgress = {
+  status: TopicStatus;
+  startedAt: string | null;
+  completedAt: string | null;
+};
+
+export type Topic = CurriculumRef & {
+  difficulty: Difficulty;
+  estimatedHours: number;
+  learningTrack: CurriculumRef;
+  skill: CurriculumRef;
+  module: CurriculumRef;
+  learningObjectives: LearningObjective[];
+  learningResources: LearningResource[];
+  prerequisites: Prerequisite[];
+  progress: TopicProgress;
+};
+
+export type ProgressError = "unauthenticated" | "not_found" | "unavailable";
+
+export type ProgressResult =
+  | { kind: "ok"; progress: TopicProgress }
+  | { kind: "error"; error: ProgressError };
+
+/** O Topic, ou null se ele não existe. Lança em qualquer outra falha. */
+export async function fetchTopic(slug: string, signal?: AbortSignal): Promise<Topic | null> {
+  // Todo slug é kebab-case: outro formato na URL não pode ser um Topic.
+  if (!/^[a-z0-9-]+$/.test(slug)) return null;
+  const path = `/api/topics/${slug}`;
+  const response = await fetch(path, { cache: "no-store", signal });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`${path} respondeu HTTP ${response.status}`);
+  return (await response.json()) as Topic;
+}
+
+export async function saveTopicProgress(
+  slug: string,
+  status: TopicStatus,
+): Promise<ProgressResult> {
+  try {
+    const response = await send("PUT", `/api/topics/${slug}/progress`, { status });
+    if (response.ok) return { kind: "ok", progress: (await response.json()) as TopicProgress };
+    if (response.status === 401) return { kind: "error", error: "unauthenticated" };
+    if (response.status === 404) return { kind: "error", error: "not_found" };
+  } catch {
+    // Sem resposta utilizável: mesmo tratamento dos demais erros.
+  }
+  return { kind: "error", error: "unavailable" };
+}

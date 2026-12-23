@@ -1,0 +1,112 @@
+.topic {
+  display: grid;
+  gap: 32px;
+}
+
+.topic :is(h1, h2, p) {
+  margin: 0;
+}
+
+.header,
+.section {
+  display: grid;
+  gap: 12px;
+}
+
+.section h2 {
+  font-size: 1.125rem;
+}
+
+.details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  margin: 0;
+}
+
+.details dt {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.details dd {
+  margin: 0;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.actions,
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.objectives {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-left: 20px;
+}
+
+.prerequisites,
+.resources {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.prerequisites li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+.prerequisites a,
+.resource a {
+  color: inherit;
+}
+
+.resource {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+
+.tag {
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 0.875rem;
+}
+
+.pending {
+  border-color: var(--error);
+  color: var(--error);
+}
+
+.empty {
+  padding: 32px 24px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  text-align: center;
+}
+
+.empty h1 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.empty p {
+  max-width: 480px;
+  margin: 8px auto 16px;
+}
