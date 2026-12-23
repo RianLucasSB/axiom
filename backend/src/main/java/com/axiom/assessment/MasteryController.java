@@ -1,5 +1,6 @@
 package com.axiom.assessment;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -14,7 +15,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Records Evidence and reads the resulting Mastery State. No endpoint accepts a state (ADR-0003). */
+/** Records Evidence, and reads or previews the resulting Mastery State. No endpoint accepts a state (ADR-0003). */
 @RestController
 class MasteryController {
 
@@ -46,6 +47,29 @@ class MasteryController {
         return ResponseEntity.status(HttpStatus.CREATED).body(mastery.find(skillId.get()));
     }
 
+    /**
+     * What recording these answers would result in, by the rule the projection uses. The latest Diagnostic decides, so
+     * the user's existing Evidence does not matter. Writes nothing.
+     */
+    @PostMapping("/api/diagnostic/preview")
+    ResponseEntity<Object> previewDiagnostic(@RequestBody DiagnosticAnswers body) {
+        if (body.answers() == null || body.answers().isEmpty()) {
+            return error(HttpStatus.BAD_REQUEST, "invalid_request");
+        }
+        List<MasteryPreview> previews = new ArrayList<>();
+        for (Map.Entry<String, String> entry : body.answers().entrySet()) {
+            Optional<DiagnosticAnswer> answer = DiagnosticAnswer.fromApiName(entry.getValue());
+            if (answer.isEmpty()) {
+                return error(HttpStatus.BAD_REQUEST, "invalid_request");
+            }
+            previews.add(new MasteryPreview(entry.getKey(), MasteryRules.fromDiagnostic(answer.get())));
+        }
+        if (!skills.findAllSlugs().containsAll(body.answers().keySet())) {
+            return error(HttpStatus.BAD_REQUEST, "invalid_skill");
+        }
+        return ResponseEntity.ok(previews);
+    }
+
     @ExceptionHandler(HttpMessageNotReadableException.class)
     ResponseEntity<Object> unreadableBody() {
         return error(HttpStatus.BAD_REQUEST, "invalid_request");
@@ -57,5 +81,9 @@ class MasteryController {
 
     /** A String, not the enum, because Jackson would also accept an ordinal such as {@code 2}. */
     record DiagnosticRequest(String answer) {
+    }
+
+    /** Answers by Skill slug, so a Skill cannot come twice. */
+    record DiagnosticAnswers(Map<String, String> answers) {
     }
 }

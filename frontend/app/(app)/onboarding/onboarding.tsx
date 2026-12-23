@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import type { DiagnosticAnswers } from "../diagnostic/answers";
+import type { LearningTrack } from "../roadmap/curriculum-api";
 import { DiagnosticStep } from "./diagnostic-step";
 import { GoalsStep } from "./goals-step";
+import { SummaryStep } from "./summary-step";
 import { WelcomeStep } from "./welcome-step";
 
 /**
@@ -16,6 +18,8 @@ export function Onboarding() {
   const [step, setStep] = useState(0);
   const [furthest, setFurthest] = useState(0);
   const [answers, setAnswers] = useState<DiagnosticAnswers>({});
+  /** O currículo respondido no Diagnostic; o resumo mostra exatamente as mesmas Skills. */
+  const [tracks, setTracks] = useState<LearningTrack[]>([]);
 
   function goTo(next: number) {
     setStep(next);
@@ -33,21 +37,29 @@ export function Onboarding() {
       answers={answers}
       onAnswersChange={setAnswers}
       onBack={back}
-      onNext={next}
+      onNext={(answered) => {
+        setTracks(answered);
+        next();
+      }}
     />,
-    // Lugar do resumo com o Mastery inicial (AXI-38), calculado a partir de `answers`.
-    <section key="summary">
-      <h1>Resumo</h1>
-      <p>O próximo passo está em construção.</p>
-      <button type="button" className="button" onClick={back}>
-        Voltar
-      </button>
-    </section>,
   ];
 
-  return steps.slice(0, furthest + 1).map((content, index) => (
-    <div key={content.key} hidden={index !== step}>
-      {content}
-    </div>
-  ));
+  return (
+    <>
+      {steps.slice(0, furthest + 1).map((content, index) => (
+        <div key={content.key} hidden={index !== step}>
+          {content}
+        </div>
+      ))}
+      {/* Fora da lista: nada é preenchido só nele, e oculto ele recalcularia a cada resposta. */}
+      {step === steps.length && (
+        <SummaryStep
+          tracks={tracks}
+          answers={answers}
+          onAnswersChange={setAnswers}
+          onBack={back}
+        />
+      )}
+    </>
+  );
 }
