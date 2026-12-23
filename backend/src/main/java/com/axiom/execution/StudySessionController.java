@@ -4,6 +4,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -24,10 +25,12 @@ class StudySessionController {
     private static final int MAX_PLANNED_MINUTES = 24 * 60;
 
     private final StudySessionRepository sessions;
+    private final ActivityRepository activities;
     private final ActivityCatalog catalog;
 
-    StudySessionController(StudySessionRepository sessions, ActivityCatalog catalog) {
+    StudySessionController(StudySessionRepository sessions, ActivityRepository activities, ActivityCatalog catalog) {
         this.sessions = sessions;
+        this.activities = activities;
         this.catalog = catalog;
     }
 
@@ -41,13 +44,19 @@ class StudySessionController {
         }
         boolean fromActivity = body.activityId() != null;
         Optional<Long> topicId = fromActivity
-                ? catalog.findTopicIdByActivity(body.activityId()) : findTopicId(body.topicSlug());
+                ? activities.findTopicId(body.activityId()) : findTopicId(body.topicSlug());
+        String invalidOrigin = fromActivity ? "invalid_activity" : "invalid_topic";
         if (topicId.isEmpty()) {
-            return error(HttpStatus.BAD_REQUEST, fromActivity ? "invalid_activity" : "invalid_topic");
+            return error(HttpStatus.BAD_REQUEST, invalidOrigin);
         }
-        return sessions.start(topicId.get(), body.activityId(), planned)
-                .map(session -> ResponseEntity.status(HttpStatus.CREATED).body((Object) session))
-                .orElseGet(() -> error(HttpStatus.CONFLICT, "session_already_in_progress"));
+        try {
+            return sessions.start(topicId.get(), body.activityId(), planned)
+                    .map(session -> ResponseEntity.status(HttpStatus.CREATED).body((Object) session))
+                    .orElseGet(() -> error(HttpStatus.CONFLICT, "session_already_in_progress"));
+        } catch (DataIntegrityViolationException e) {
+            // The origin was deleted after it was read.
+            return error(HttpStatus.BAD_REQUEST, invalidOrigin);
+        }
     }
 
     @GetMapping("/{id}")

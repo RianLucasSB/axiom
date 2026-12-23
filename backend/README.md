@@ -102,6 +102,16 @@ unset AXIOM_USER_PASSWORD
 
 Formato das respostas no [README do módulo](src/main/java/com/axiom/curriculum/README.md#leitura).
 
+## Editar Activities
+
+| Endpoint | O que faz |
+|---|---|
+| `POST /api/topics/{slug}/activities` | cria no Topic → 201 com a Activity; 404 `not_found` se o Topic não existe |
+| `PUT /api/activities/{id}` | substitui os valores → 200 com a Activity; 404 `not_found` |
+| `DELETE /api/activities/{id}` | remove → 204; 404 `not_found` |
+
+Corpo: `{"type","title","estimatedDurationMinutes","priority"}`, todos obrigatórios. `type` é `COURSE`, `BOOK`, `VIDEO`, `ARTICLE`, `DOCS` ou `PRACTICE`; `title` tem até 200 caracteres; a duração é um inteiro de 1 a 60000; `priority` é `HIGH`, `MEDIUM` ou `LOW`. Valor inválido responde 400 `invalid_request`. Tudo vale só para o usuário da sessão; o que acontece com sessões e Tasks na remoção está no [README do módulo](src/main/java/com/axiom/execution/README.md#decisão-criar-editar-e-remover-valem-só-para-o-usuário).
+
 ## Goals e Career Tracks
 
 | Endpoint | O que faz |
@@ -299,6 +309,7 @@ Os testes que sobem o contexto Spring usam `TestcontainersConfiguration`: um Pos
 | `MasteryWriteArchitectureTest` | só `MasteryProjection` escreve `evidence` e `user_skill_mastery`; nenhum método não privado recebe um Mastery State |
 | `execution.NextTopicIntegrationTest` | Topic com pré-requisito pendente não é sugerido e aparece quando ele é concluído; Inglês sugerido à parte; isolamento por usuário, via HTTP |
 | `execution.ActivityIntegrationTest` | geração idempotente a partir dos recursos primários; `GET /api/topics/{slug}/activities` em ordem de prioridade, com o status isolado por usuário; concluir e reabrir, e o efeito no progresso do Topic, sem tocar em Mastery nem Evidence |
+| `execution.ActivityEditIntegrationTest` | criar, editar e remover Activity só para o usuário, com um segundo usuário e a geração rodando de novo; sessões e Tasks preservadas na remoção; validação; Mastery e Evidence intactos |
 | `execution.TaskIntegrationTest` | plano por dia e por semana; Task vinculada e avulsa; concluir a Task conclui a Activity sem escrever em Mastery, Evidence ou progresso do Topic; validação e isolamento entre usuários, via HTTP |
 | `execution.StudySessionIntegrationTest` | iniciar, pausar, retomar, concluir e ler sessões (por id e a ativa), duração sem as pausas com relógio controlado, conflito com sessão ativa (inclusive em requisições simultâneas) e isolamento por usuário |
 | `knowledge.StudyNoteIntegrationTest` | CRUD de Study Notes, filtros por Topic e por sessão, validação, isolamento por usuário, exclusão de Topic e de sessão com notas, e que uma nota não escreve em nenhuma outra tabela |

@@ -32,8 +32,9 @@ class NextTopicRepository {
                                t.id, t.slug, t.title, lt.kind as track_kind, lt.title as track_title,
                                case when p.status is not null then p.status = 'IN_PROGRESS'
                                     else exists (
-                                        select 1 from user_activity_statuses us join activities a on a.id = us.activity_id
-                                        where a.topic_id = t.id and us.user_id = :currentUserId
+                                        select 1 from user_activity_statuses us join user_activities a on a.id = us.activity_id
+                                        where a.topic_id = t.id and a.user_id = :currentUserId
+                                          and us.user_id = :currentUserId
                                           and us.status <> 'NOT_STARTED')
                                end as in_progress
                         from topics t

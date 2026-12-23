@@ -25,7 +25,8 @@ class StudySessionRepository {
     private static final String COLUMNS = """
             id, status, (select slug from topics where topics.id = topic_id) as topic_slug,
             (select title from topics where topics.id = topic_id) as topic_title, activity_id,
-            (select title from activities where activities.id = activity_id) as activity_title,
+            (select a.title from user_activities a
+             where a.id = activity_id and a.user_id = :currentUserId) as activity_title,
             planned_duration_minutes, actual_duration_minutes, started_at, ended_at,
             (accumulated_ms + coalesce(""" + OPEN_INTERVAL_MS + """
             , 0)) / 1000 as elapsed_seconds, :now as server_time""";

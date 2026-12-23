@@ -4,7 +4,7 @@ Activities, Tasks, Study Sessions e Routine Availability (termos em [`CONTEXT.md
 
 ## Activities
 
-Migration: `V9__activities.sql`. `GET /api/topics/{slug}/activities` lista as Activities do Topic com o status do usuário da sessão: prioridade mais alta primeiro e, na mesma prioridade, a ordem do currículo. Topic inexistente responde 404; Topic sem Activities, `[]`.
+Migrations: `V9__activities.sql` e `V16__user_activities.sql`. `GET /api/topics/{slug}/activities` lista as Activities do Topic com o status do usuário da sessão: prioridade mais alta primeiro e, na mesma prioridade, a ordem do currículo. Topic inexistente responde 404; Topic sem Activities, `[]`.
 
 ### Decisão: a definição é compartilhada, o status é do usuário
 
@@ -12,7 +12,33 @@ Migration: `V9__activities.sql`. `GET /api/topics/{slug}/activities` lista as Ac
 - `user_activity_statuses` guarda o que é pessoal: o status (`NOT_STARTED`, `IN_PROGRESS`, `DONE`), por `(user_id, activity_id)`, lido só por `UserScopedJdbc`. Sem linha, a Activity está `NOT_STARTED`.
 - O status é progresso de conteúdo. Nada aqui escreve Evidence ou Mastery (ADR-0003).
 - `PUT /api/activities/{id}/status` com `{"status": "NOT_STARTED" | "IN_PROGRESS" | "DONE"}` responde 200 com `{"status"}`; `400 invalid_request` para corpo, status ou id inválido; `404 not_found` se a Activity não existe. Qualquer status pode seguir qualquer outro. As Tasks da Activity não mudam.
-- Ainda não existe Activity criada por um usuário. Quando existir (AXI-43), ela precisa de dono, e a listagem, de filtrar por ele.
+- O que cada usuário criou, editou ou removeu fica [separado das linhas compartilhadas](#decisão-criar-editar-e-remover-valem-só-para-o-usuário).
+
+### Decisão: criar, editar e remover valem só para o usuário
+
+`ActivityEditController` → `ActivityEditor`. Endpoints em [`backend/README.md`](../../../../../../README.md#editar-activities).
+
+| Ação | Na Activity criada pelo usuário | Na compartilhada |
+|---|---|---|
+| Criar | linha em `activities` com `user_id` | — |
+| Editar | altera a linha | grava tipo, título, duração e prioridade em `user_activity_overrides` |
+| Remover | apaga a linha | grava `hidden` em `user_activity_overrides` |
+
+- **Por que não alterar a linha compartilhada**: os outros usuários veriam a mudança, e a geração a desfaria na próxima subida. A geração só escreve em `activities`, e só nas linhas com recurso, que o banco não deixa terem dono.
+- **O custo**: uma Activity editada deixa de acompanhar o currículo para aquele usuário, e não há como desfazer a remoção pela aplicação.
+- **Toda leitura em nome de um usuário usa a view `user_activities`**, filtrada por `user_id = :currentUserId`: as compartilhadas com os ajustes dele, sem as que ele removeu, mais as que ele criou. Não consulte `activities` direto. Uma Activity removida ou de outro usuário responde como inexistente em qualquer endpoint.
+- `ActivityCatalog` é `@SharedData` e escreve em `activities`, que tem `user_id`: é uma exceção à regra dessa anotação, restrita às linhas sem dono.
+
+Ao remover, na mesma transação e só nos dados do usuário:
+
+| Dado | O que acontece | Motivo |
+|---|---|---|
+| Study Sessions | ficam, com `activity_id` nulo; tempo, Topic e notas não mudam | O tempo de estudo é histórico. Uma sessão em andamento continua. |
+| Tasks | ficam no plano como avulsas, com o título e o status que tinham (`source_activity_id` nulo) | O plano guarda o que foi planejado. Recusar a remoção obrigaria a apagar Tasks antes. |
+| Status da Activity | é apagado | Não há mais Activity para ele. O Topic pode deixar de aparecer `in_progress`, se era só por causa dela. |
+| Progresso marcado no Topic, Mastery e Evidence | não mudam | ADR-0003 |
+
+As chaves estrangeiras continuam sem ação no banco: quem solta as referências é o `ActivityEditor`, e uma tabela nova que aponte para `activities` precisa ser tratada nele.
 
 ### Decisão: a Activity coloca o Topic em andamento, mas nunca o conclui
 
@@ -77,7 +103,7 @@ Migration: `V13__tasks.sql`. Uma Task é um item do checklist de um dia (FR-08).
 
 | Escolha | Motivo |
 |---|---|
-| Uma Activity com Task não pode ser excluída (chave estrangeira sem ação) | É a [regra das tabelas que apontam para `activities`](../curriculum/README.md#o-que-a-exclusão-faz). Excluir o Topic dela responde 409 `in_use`, e a Task fica intacta. Para excluir, remova antes as Tasks, de todos os usuários. |
+| Excluir um Topic não leva as Tasks das Activities dele (chave estrangeira sem ação) | É a [regra das tabelas que apontam para `activities`](../curriculum/README.md#o-que-a-exclusão-faz). Excluir o Topic dela responde 409 `in_use`, e a Task fica intacta. Para excluir, remova antes as Tasks, de todos os usuários. Já quem remove a própria Activity [fica com a Task avulsa](#decisão-criar-editar-e-remover-valem-só-para-o-usuário). |
 | O título é copiado da Activity na criação, ou é o que o usuário enviar | O plano guarda o que foi planejado, mesmo que o currículo mude depois. Um título próprio serve para dividir uma Activity longa entre dias. |
 | Cada Activity entra uma vez por dia (`unique`) | Evita duplicata por clique repetido. Em outro dia ela pode entrar de novo. Tasks avulsas podem se repetir. |
 | O cliente sempre envia a data | O dia é o do calendário do usuário; o servidor não precisa adivinhar o "hoje" dele. |

@@ -1,19 +1,21 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ActivityActions } from "./activity-actions";
 import {
   fetchActivities,
   saveActivityStatus,
   type Activity,
   type ActivityStatus,
 } from "./activity-api";
+import { ActivityForm } from "./activity-form";
 import { ACTIVITY_ERROR_MESSAGES, RESOURCE_TYPE_LABELS } from "./messages";
 import type { ProgressError } from "./topic-api";
 import styles from "./topic.module.css";
 
 type Props = {
   slug: string;
-  /** Uma Activity mudou de status, o que pode mudar o progresso do Topic. */
+  /** Uma Activity mudou de status ou foi removida, o que pode mudar o progresso do Topic. */
   onStatusSaved: () => void;
 };
 
@@ -22,9 +24,13 @@ type State =
   | { kind: "loaded"; activities: Activity[] }
   | { kind: "error" };
 
+/** O que está aberto na lista. Só uma coisa por vez, para não descartar um rascunho. */
+type Open = { kind: "new" } | { kind: "edit" | "remove"; id: number } | null;
+
 export function TopicActivities({ slug, onStatusSaved }: Props) {
   const [state, setState] = useState<State>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
+  const [open, setOpen] = useState<Open>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -41,18 +47,25 @@ export function TopicActivities({ slug, onStatusSaved }: Props) {
     return () => controller.abort();
   }, [slug, attempt]);
 
-  function updateStatus(id: number, status: ActivityStatus) {
+  function change(update: (activities: Activity[]) => Activity[]) {
     setState((current) =>
       current.kind === "loaded"
-        ? {
-            kind: "loaded",
-            activities: current.activities.map((activity) =>
-              activity.id === id ? { ...activity, status } : activity,
-            ),
-          }
+        ? { kind: "loaded", activities: update(current.activities) }
         : current,
     );
+  }
+
+  function updateStatus(id: number, status: ActivityStatus) {
+    change((activities) =>
+      activities.map((activity) => (activity.id === id ? { ...activity, status } : activity)),
+    );
     onStatusSaved();
+  }
+
+  /** Fecha o que está aberto e busca a lista de novo, porque a ordem vem do backend. */
+  function close() {
+    setOpen(null);
+    setAttempt((current) => current + 1);
   }
 
   return (
@@ -79,18 +92,65 @@ export function TopicActivities({ slug, onStatusSaved }: Props) {
         </>
       )}
       {state.kind === "loaded" && (
-        <ActivityList activities={state.activities} onSaved={updateStatus} />
+        <>
+          <ActivityList
+            slug={slug}
+            activities={state.activities}
+            open={open}
+            onOpen={setOpen}
+            onClose={close}
+            onSaved={updateStatus}
+            onEdited={(saved) => {
+              change((activities) =>
+                activities.map((activity) => (activity.id === saved.id ? saved : activity)),
+              );
+              close();
+            }}
+            onRemoved={(id) => {
+              change((activities) => activities.filter((activity) => activity.id !== id));
+              close();
+              onStatusSaved();
+            }}
+          />
+          {open?.kind === "new" ? (
+            <ActivityForm
+              topicSlug={slug}
+              onSaved={(created) => {
+                change((activities) => [...activities, created]);
+                close();
+              }}
+              onCancel={close}
+            />
+          ) : (
+            <div>
+              <button
+                type="button"
+                className="button"
+                disabled={open !== null}
+                onClick={() => setOpen({ kind: "new" })}
+              >
+                Nova Activity
+              </button>
+            </div>
+          )}
+        </>
       )}
     </section>
   );
 }
 
 type ListProps = {
+  slug: string;
   activities: Activity[];
+  open: Open;
+  onOpen: (open: Open) => void;
+  onClose: () => void;
   onSaved: (id: number, status: ActivityStatus) => void;
+  onEdited: (activity: Activity) => void;
+  onRemoved: (id: number) => void;
 };
 
-function ActivityList({ activities, onSaved }: ListProps) {
+function ActivityList({ activities, ...item }: ListProps) {
   if (activities.length === 0) {
     return <p className={styles.muted}>Este Topic ainda não tem Activities.</p>;
   }
@@ -102,7 +162,7 @@ function ActivityList({ activities, onSaved }: ListProps) {
       </p>
       <ul className={styles.activities}>
         {activities.map((activity) => (
-          <ActivityItem key={activity.id} activity={activity} onSaved={onSaved} />
+          <ActivityItem key={activity.id} activity={activity} {...item} />
         ))}
       </ul>
       <p className={styles.muted}>
@@ -114,7 +174,16 @@ function ActivityList({ activities, onSaved }: ListProps) {
 }
 
 /** Cada item salva por conta própria: dá para marcar outro enquanto um ainda está salvando. */
-function ActivityItem({ activity, onSaved }: { activity: Activity } & Pick<ListProps, "onSaved">) {
+function ActivityItem({
+  slug,
+  activity,
+  open,
+  onOpen,
+  onClose,
+  onSaved,
+  onEdited,
+  onRemoved,
+}: { activity: Activity } & Omit<ListProps, "activities">) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<ProgressError | null>(null);
   const { id, type, title, estimatedDurationMinutes, status } = activity;
@@ -126,6 +195,14 @@ function ActivityItem({ activity, onSaved }: { activity: Activity } & Pick<ListP
     if (result.kind === "ok") onSaved(id, result.status);
     else setError(result.error);
     setSaving(false);
+  }
+
+  if (open?.kind === "edit" && open.id === id) {
+    return (
+      <li>
+        <ActivityForm topicSlug={slug} activity={activity} onSaved={onEdited} onCancel={onClose} />
+      </li>
+    );
   }
 
   return (
@@ -148,6 +225,15 @@ function ActivityItem({ activity, onSaved }: { activity: Activity } & Pick<ListP
           {ACTIVITY_ERROR_MESSAGES[error]}
         </p>
       )}
+      <ActivityActions
+        activity={activity}
+        disabled={open !== null}
+        confirming={open?.kind === "remove" && open.id === id}
+        onEdit={() => onOpen({ kind: "edit", id })}
+        onRemove={() => onOpen({ kind: "remove", id })}
+        onRemoved={() => onRemoved(id)}
+        onCancelRemove={onClose}
+      />
     </li>
   );
 }
