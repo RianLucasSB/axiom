@@ -61,7 +61,8 @@ app/
     dashboard/        a página só compõe cards; cada card busca os próprios dados
     roadmap/          árvore Learning Track → Skill → Module → Topic, somente leitura,
                       com aviso de pré-requisitos pendentes
-    topics/[slug]/ session/[id]/   (placeholders)
+    topics/[slug]/    Topic Detail: uma seção por arquivo, compostas em topic-detail.tsx
+    session/[id]/     (placeholder)
   (public)/           páginas sem sessão
     login/            tela de login (e-mail/senha e Google)
     demo/markdown-editor/   demonstração do editor (/demo/markdown-editor)
