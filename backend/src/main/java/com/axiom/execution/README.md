@@ -29,15 +29,16 @@ Topics sem recurso primário, como os de "entrega da fase", ficam sem Activities
 
 ## Study Sessions
 
-Migration: `V11__study_sessions.sql`. Endpoints em [`backend/README.md`](../../../../../../README.md#study-sessions).
+Migrations: `V11__study_sessions.sql` e `V14__study_sessions_pause.sql`. Endpoints em [`backend/README.md`](../../../../../../README.md#study-sessions).
 
 | Regra | Motivo |
 |---|---|
 | Começa de um Topic ou de uma Activity, e `topic_id` é sempre gravado | A Activity já determina o Topic. Gravá-lo preserva o histórico se a Activity mudar de Topic. |
-| Uma sessão `IN_PROGRESS` por usuário, garantida por índice único parcial | Uma consulta antes do `insert` deixaria passar duas requisições simultâneas. |
-| Início, fim e duração vêm do relógio do banco | O cliente não informa horários. |
+| Uma sessão ativa (`IN_PROGRESS` ou `PAUSED`) por usuário, garantida por índice único parcial | Uma consulta antes do `insert` deixaria passar duas requisições simultâneas. |
+| Início, fim e duração vêm do `Clock` da aplicação | O cliente não informa horários, e os testes controlam o tempo. |
 | Duração em minutos inteiros, arredondada para baixo | Uma sessão de menos de um minuto grava 0. `started_at` e `ended_at` guardam o valor exato. |
 | Duração planejada opcional, sem valor padrão | Não se inventa um plano que o usuário não fez. |
 | Concluir a sessão não muda o status da Activity nem do Topic | Tempo de estudo não é conclusão de conteúdo, nem Evidence (ADR-0003). |
-
-Pausar e retomar (AXI-45) ainda não existe: falta acrescentar `PAUSED` ao check de status e o tempo acumulado.
+| `accumulated_ms` soma os intervalos fechados; `running_since` marca o início do intervalo aberto | Pausar e concluir fecham o intervalo; retomar abre outro. Em milissegundos, para várias pausas não acumularem arredondamento. |
+| Numa sessão concluída, `actual_duration_minutes` já desconta as pausas | Para somar ou listar, basta essa coluna; `ended_at - started_at` inclui as pausas. |
+| A resposta traz `elapsedSeconds`, medido em `serverTime` | O cronômetro soma o tempo desde `serverTime` só se a sessão estiver `in_progress`. |

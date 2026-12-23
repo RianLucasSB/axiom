@@ -49,19 +49,33 @@ class StudySessionController {
                 .orElseGet(() -> error(HttpStatus.CONFLICT, "session_already_in_progress"));
     }
 
+    @PostMapping("/{id}/pause")
+    ResponseEntity<Object> pause(@PathVariable UUID id) {
+        return changed(id, sessions.pause(id), "session_not_in_progress");
+    }
+
+    @PostMapping("/{id}/resume")
+    ResponseEntity<Object> resume(@PathVariable UUID id) {
+        return changed(id, sessions.resume(id), "session_not_paused");
+    }
+
+    /** Accepts a paused session too. */
     @PostMapping("/{id}/finish")
     ResponseEntity<Object> finish(@PathVariable UUID id) {
-        return sessions.finish(id)
-                .map(session -> ResponseEntity.ok((Object) session))
-                .orElseGet(() -> sessions.exists(id)
-                        ? error(HttpStatus.CONFLICT, "session_not_in_progress")
-                        : error(HttpStatus.NOT_FOUND, "not_found"));
+        return changed(id, sessions.finish(id), "session_not_in_progress");
     }
 
     /** Malformed JSON or an id that is not a UUID. */
     @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
     ResponseEntity<Object> unreadable() {
         return error(HttpStatus.BAD_REQUEST, "invalid_request");
+    }
+
+    private ResponseEntity<Object> changed(UUID id, Optional<StudySession> session, String conflict) {
+        return session.map(changed -> ResponseEntity.ok((Object) changed))
+                .orElseGet(() -> sessions.exists(id)
+                        ? error(HttpStatus.CONFLICT, conflict)
+                        : error(HttpStatus.NOT_FOUND, "not_found"));
     }
 
     private Optional<Long> findTopicId(String slug) {

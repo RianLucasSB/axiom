@@ -10,6 +10,7 @@ import com.fasterxml.jackson.annotation.JsonValue;
  */
 enum StudySessionStatus {
     IN_PROGRESS,
+    PAUSED,
     COMPLETED;
 
     @JsonValue
