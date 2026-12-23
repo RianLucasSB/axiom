@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { fetchTopic, type Topic } from "./topic-api";
+import { useEffect, useRef, useState } from "react";
+import { fetchTopic, type Topic, type TopicStatus } from "./topic-api";
 import { TopicHeader } from "./topic-header";
 import { TopicNotFound } from "./topic-not-found";
 import { TopicObjectives } from "./topic-objectives";
@@ -20,13 +20,25 @@ type State =
 export function TopicDetail({ slug }: { slug: string }) {
   const [state, setState] = useState<State>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
+  const resourceSaves = useRef(0);
 
   useEffect(() => {
     const controller = new AbortController();
+    const savesBefore = resourceSaves.current;
     fetchTopic(slug, controller.signal).then(
       (topic) => {
         if (controller.signal.aborted) return;
-        setState(topic ? { kind: "loaded", topic } : { kind: "not_found" });
+        if (!topic) return setState({ kind: "not_found" });
+        // Um status salvo durante esta leitura pode não estar nela: vale o que já está na tela.
+        const outdated = resourceSaves.current !== savesBefore;
+        setState((current) =>
+          outdated && current.kind === "loaded"
+            ? {
+                kind: "loaded",
+                topic: { ...topic, learningResources: current.topic.learningResources },
+              }
+            : { kind: "loaded", topic },
+        );
       },
       () => {
         if (controller.signal.aborted) return;
@@ -37,6 +49,24 @@ export function TopicDetail({ slug }: { slug: string }) {
     );
     return () => controller.abort();
   }, [slug, attempt]);
+
+  /** Parte do estado atual, não do renderizado: outra gravação pode terminar no meio. */
+  function updateTopic(change: (topic: Topic) => Partial<Topic>) {
+    setState((current) =>
+      current.kind === "loaded"
+        ? { kind: "loaded", topic: { ...current.topic, ...change(current.topic) } }
+        : current,
+    );
+  }
+
+  function resourceSaved(id: number, status: TopicStatus) {
+    resourceSaves.current += 1;
+    updateTopic(({ learningResources }) => ({
+      learningResources: learningResources.map((resource) =>
+        resource.id === id ? { ...resource, status } : resource,
+      ),
+    }));
+  }
 
   if (state.kind === "loading") return <p>Carregando Topic…</p>;
   if (state.kind === "not_found") return <TopicNotFound />;
@@ -71,10 +101,10 @@ export function TopicDetail({ slug }: { slug: string }) {
       <TopicProgressSection
         slug={topic.slug}
         progress={topic.progress}
-        onChange={(progress) => setState({ kind: "loaded", topic: { ...topic, progress } })}
+        onChange={(progress) => updateTopic(() => ({ progress }))}
       />
       <TopicObjectives objectives={topic.learningObjectives} />
-      <TopicResources resources={topic.learningResources} />
+      <TopicResources resources={topic.learningResources} onStatusSaved={resourceSaved} />
     </article>
   );
 }

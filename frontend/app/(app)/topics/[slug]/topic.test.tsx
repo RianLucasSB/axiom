@@ -1,4 +1,5 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { Activity } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Topic } from "./topic-api";
 import { TopicDetail } from "./topic-detail";
@@ -21,8 +22,17 @@ const topic: Topic = {
       url: "https://example.com/video",
       priority: "PRIMARY",
       notes: "Gratuito",
+      status: "not_started",
     },
-    { id: 2, type: "PRACTICE", title: "Projeto próprio", url: null, priority: "PRACTICE", notes: null },
+    {
+      id: 2,
+      type: "PRACTICE",
+      title: "Projeto próprio",
+      url: null,
+      priority: "PRACTICE",
+      notes: null,
+      status: "in_progress",
+    },
   ],
   prerequisites: [
     { id: 2, slug: "python", title: "Python", status: "done" },
@@ -137,5 +147,142 @@ describe("progresso", () => {
     expect((await screen.findByRole("alert")).textContent).toContain(message);
     expect(screen.getByRole("status").textContent).toBe("Não iniciado");
     expect(button("Marcar como concluído").disabled).toBe(false);
+  });
+});
+
+describe("status dos recursos", () => {
+  const select = (title: string) =>
+    screen.getByRole<HTMLSelectElement>("combobox", { name: `Status de ${title}` });
+  const choose = (title: string, value: string) =>
+    fireEvent.change(select(title), { target: { value } });
+  const saves = () => fetchMock.mock.calls.filter(([, init]) => init?.method === "PUT");
+
+  /** Deixa cada PUT pendente até o teste responder, na ordem em que foram enviados. */
+  function holdSaves() {
+    const pending: ((response: Response) => void)[] = [];
+    fetchMock.mockImplementation((_path, init) =>
+      init?.method === "PUT"
+        ? new Promise((resolve) => pending.push(resolve))
+        : Promise.resolve(json(topic)),
+    );
+    return async (index: number, response: Response) => {
+      await waitFor(() => expect(pending.length).toBeGreaterThan(index));
+      await act(async () => pending[index](response));
+    };
+  }
+
+  async function open() {
+    render(<TopicDetail slug="neural-networks" />);
+    await screen.findByText("Redes neurais");
+  }
+
+  it("mostra o status que veio da API em cada recurso", async () => {
+    await open();
+    expect(select("3Blue1Brown").value).toBe("not_started");
+    expect(select("Projeto próprio").value).toBe("in_progress");
+  });
+
+  it("muda na hora, grava só o recurso e não mexe no progresso do Topic", async () => {
+    const respond = holdSaves();
+    await open();
+    choose("3Blue1Brown", "done");
+    expect(select("3Blue1Brown").value).toBe("done");
+    await respond(0, json({ status: "done" }));
+    expect(select("3Blue1Brown").value).toBe("done");
+    expect(select("Projeto próprio").value).toBe("in_progress");
+    expect(saves()).toHaveLength(1);
+    const [path, init] = saves()[0];
+    expect(path).toBe("/api/resources/1/status");
+    expect(init?.body).toBe(JSON.stringify({ status: "done" }));
+    expect(screen.getByRole("status").textContent).toBe("Não iniciado");
+  });
+
+  it.each([
+    [500, "Tente de novo"],
+    [401, "sessão terminou"],
+    [404, "recurso não existe mais"],
+  ])("HTTP %i reverte o controle e avisa no recurso", async (status, message) => {
+    const respond = holdSaves();
+    await open();
+    choose("Projeto próprio", "done");
+    expect(select("Projeto próprio").value).toBe("done");
+    await respond(0, json({}, status));
+    const [, practice] = region("Recursos").getAllByRole("listitem");
+    expect(within(practice).getByRole("alert").textContent).toContain(message);
+    expect(select("Projeto próprio").value).toBe("in_progress");
+  });
+
+  it("sem resposta da API também reverte, e a próxima tentativa limpa o erro", async () => {
+    await open();
+    fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    choose("3Blue1Brown", "done");
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(select("3Blue1Brown").value).toBe("not_started");
+    fetchMock.mockResolvedValueOnce(json({ status: "done" }));
+    choose("3Blue1Brown", "done");
+    expect(screen.queryByRole("alert")).toBeNull();
+    await waitFor(() => expect(saves()).toHaveLength(2));
+    expect(select("3Blue1Brown").value).toBe("done");
+  });
+
+  it("escolhas seguidas não se cruzam: uma requisição por vez, e só a última espera", async () => {
+    const respond = holdSaves();
+    await open();
+    choose("3Blue1Brown", "in_progress");
+    choose("3Blue1Brown", "done");
+    choose("3Blue1Brown", "not_started");
+    choose("3Blue1Brown", "done");
+    expect(saves()).toHaveLength(1);
+    await respond(0, json({ status: "in_progress" }));
+    expect(select("3Blue1Brown").value).toBe("done");
+    await respond(1, json({ status: "done" }));
+    expect(select("3Blue1Brown").value).toBe("done");
+    expect(saves().map(([, init]) => init?.body)).toEqual([
+      JSON.stringify({ status: "in_progress" }),
+      JSON.stringify({ status: "done" }),
+    ]);
+  });
+
+  it("se a última escolha falha, volta para a última que o servidor confirmou", async () => {
+    const respond = holdSaves();
+    await open();
+    choose("3Blue1Brown", "in_progress");
+    choose("3Blue1Brown", "done");
+    await respond(0, json({ status: "in_progress" }));
+    await respond(1, json({}, 500));
+    expect(select("3Blue1Brown").value).toBe("in_progress");
+    expect(screen.getByRole("alert")).toBeTruthy();
+  });
+
+  it("gravações simultâneas de recurso e de progresso não desfazem uma à outra", async () => {
+    const respond = holdSaves();
+    await open();
+    fireEvent.click(button("Marcar como iniciado"));
+    choose("3Blue1Brown", "done");
+    await respond(1, json({ status: "done" }));
+    await respond(0, json({ status: "in_progress", startedAt: null, completedAt: null }));
+    expect(select("3Blue1Brown").value).toBe("done");
+    expect(screen.getByRole("status").textContent).toBe("Em andamento");
+  });
+
+  it("releitura feita antes da gravação não traz o status antigo de volta", async () => {
+    const page = (mode: "visible" | "hidden") => (
+      <Activity mode={mode}>
+        <TopicDetail slug="neural-networks" />
+      </Activity>
+    );
+    const { rerender } = render(page("visible"));
+    await screen.findByText("Redes neurais");
+    // Ao voltar para a página, o Topic é lido de novo.
+    let respondRead!: (response: Response) => void;
+    fetchMock.mockImplementationOnce(() => new Promise((resolve) => (respondRead = resolve)));
+    rerender(page("hidden"));
+    rerender(page("visible"));
+    await waitFor(() => expect(respondRead).toBeTruthy());
+    fetchMock.mockResolvedValueOnce(json({ status: "done" }));
+    await act(async () => choose("3Blue1Brown", "done"));
+    await act(async () => respondRead(json({ ...topic, title: "Redes neurais II" })));
+    expect(screen.getByText("Redes neurais II")).toBeTruthy();
+    expect(select("3Blue1Brown").value).toBe("done");
   });
 });
