@@ -1,0 +1,158 @@
+.notes,
+.list {
+  display: grid;
+  /* Sem o mínimo zero, um bloco de código largo alarga a página. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.card h3,
+.card p {
+  margin: 0;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.type {
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--fg);
+}
+
+.empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.confirmation {
+  display: grid;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.danger {
+  border-color: var(--error);
+  color: var(--error);
+}
+
+.fields {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.fields label {
+  display: grid;
+  gap: 4px;
+}
+
+.fields select {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: inherit;
+  font: inherit;
+}
+
+/*
+ * O markdown da nota, na lista e na visualização do editor. As duas classes vencem os estilos
+ * de título e parágrafo da página em volta, que zeram as margens.
+ */
+.markdown {
+  overflow-wrap: anywhere;
+}
+
+.card .markdown :is(h1, h2, h3, h4, h5, h6, p, ul, ol, pre, blockquote) {
+  margin: 12px 0;
+}
+
+.card .markdown :is(li, blockquote) > :is(p, ul, ol) {
+  margin: 4px 0;
+}
+
+.card .markdown :is(h1, h2, h3, h4, h5, h6, p, ul, ol, pre, blockquote):first-child {
+  margin-top: 0;
+}
+
+.card .markdown :is(h1, h2, h3, h4, h5, h6, p, ul, ol, pre, blockquote):last-child {
+  margin-bottom: 0;
+}
+
+/* Títulos da nota não competem com os da página. */
+.card .markdown h1 {
+  font-size: 1.25rem;
+}
+
+.card .markdown h2 {
+  font-size: 1.125rem;
+}
+
+.card .markdown :is(h3, h4, h5, h6) {
+  font-size: 1rem;
+}
+
+.markdown :is(ul, ol) {
+  padding-left: 24px;
+}
+
+/* Dentro da lista de notas, o navegador usaria o marcador de segundo nível. */
+.markdown ul {
+  list-style-type: disc;
+}
+
+.markdown blockquote {
+  padding-left: 12px;
+  border-left: 2px solid var(--border);
+  color: var(--muted);
+}
+
+.markdown pre {
+  padding: 12px;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.markdown img {
+  max-width: 100%;
+}
+
+.markdown a {
+  color: inherit;
+}
