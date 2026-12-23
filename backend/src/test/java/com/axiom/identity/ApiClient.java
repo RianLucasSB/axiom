@@ -10,7 +10,7 @@ import java.net.http.HttpResponse;
 import java.util.Optional;
 
 /** Browser-like client for tests: keeps cookies, sends the CSRF header and does not follow redirects. */
-class ApiClient {
+public class ApiClient {
 
     static final String SESSION_COOKIE = "AXIOM_SESSION";
 
@@ -18,23 +18,28 @@ class ApiClient {
     private final HttpClient http = HttpClient.newBuilder().cookieHandler(cookies).build();
     private final String baseUrl;
 
-    ApiClient(int port) {
+    public ApiClient(int port) {
         this.baseUrl = "http://localhost:" + port;
     }
 
-    HttpResponse<String> get(String path) throws IOException, InterruptedException {
+    public HttpResponse<String> get(String path) throws IOException, InterruptedException {
         return send(HttpRequest.newBuilder(URI.create(baseUrl + path)).GET());
     }
 
-    HttpResponse<String> post(String path, String json) throws IOException, InterruptedException {
-        if (cookie("XSRF-TOKEN").isEmpty()) {
-            get("/api/auth/methods");
-        }
-        return send(postRequest(path, json).header("X-XSRF-TOKEN", cookie("XSRF-TOKEN").orElseThrow()));
+    public HttpResponse<String> post(String path, String json) throws IOException, InterruptedException {
+        return sendWithCsrf("POST", path, json);
+    }
+
+    public HttpResponse<String> put(String path, String json) throws IOException, InterruptedException {
+        return sendWithCsrf("PUT", path, json);
+    }
+
+    public HttpResponse<String> delete(String path) throws IOException, InterruptedException {
+        return sendWithCsrf("DELETE", path, "");
     }
 
     HttpResponse<String> postWithoutCsrf(String path, String json) throws IOException, InterruptedException {
-        return send(postRequest(path, json));
+        return send(request("POST", path, json));
     }
 
     HttpResponse<String> login(String email, String password) throws IOException, InterruptedException {
@@ -53,10 +58,18 @@ class ApiClient {
         cookies.getCookieStore().add(URI.create(baseUrl), cookie);
     }
 
-    private HttpRequest.Builder postRequest(String path, String json) {
+    private HttpResponse<String> sendWithCsrf(String method, String path, String json)
+            throws IOException, InterruptedException {
+        if (cookie("XSRF-TOKEN").isEmpty()) {
+            get("/api/auth/methods");
+        }
+        return send(request(method, path, json).header("X-XSRF-TOKEN", cookie("XSRF-TOKEN").orElseThrow()));
+    }
+
+    private HttpRequest.Builder request(String method, String path, String json) {
         return HttpRequest.newBuilder(URI.create(baseUrl + path))
                 .header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(json));
+                .method(method, HttpRequest.BodyPublishers.ofString(json));
     }
 
     private HttpResponse<String> send(HttpRequest.Builder request) throws IOException, InterruptedException {

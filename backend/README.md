@@ -89,12 +89,59 @@ unset AXIOM_USER_PASSWORD
 
 `reset-password` também encerra todas as sessões do usuário. Quem entra com Google pela primeira vez tem o usuário criado automaticamente, sem senha.
 
+## Dados do usuário
+
+Toda tabela com dados de um usuário tem uma coluna `user_id`, e o acesso a ela passa por `com.axiom.userdata.UserScopedJdbc`. Ele preenche `:currentUserId` com o usuário da sessão e recusa, antes de chegar ao banco, o SQL que não se limita a ele. Repositórios do Spring Data não servem para esses dados: `findById` e `findAll` não filtram por usuário.
+
+Num repositório novo:
+
+```java
+@Repository
+class GoalRepository {
+
+    private final UserScopedJdbc jdbc;
+
+    Optional<Goal> findById(UUID id) {
+        return jdbc.sql("select id, title from goals where id = :id and user_id = :currentUserId")
+                .param("id", id).query(Goal.class).optional();
+    }
+
+    Goal create(String title) {
+        return jdbc.sql("insert into goals (user_id, title) values (:currentUserId, :title) returning id, title")
+                .param("title", title).query(Goal.class).single();
+    }
+
+    boolean rename(UUID id, String title) {
+        return jdbc.sql("update goals set title = :title where id = :id and user_id = :currentUserId")
+                .param("id", id).param("title", title).update() == 1;
+    }
+}
+```
+
+1. **Migration**: `user_id uuid not null references users (id) on delete cascade`. Quando uma tabela do usuário aponta para outra, use chave estrangeira composta (`foreign key (user_id, goal_id) references goals (user_id, id)`, com `unique (user_id, id)` em `goals`): o banco passa a recusar referência a dado de outro usuário.
+2. **Repositório**: `select`, `update` e `delete` filtram por `user_id = :currentUserId`, no `where` ou no `on` de um join; `insert ... values` grava `:currentUserId` em `user_id`. Não receba o id do usuário como parâmetro do método nem do cliente.
+3. **Controller**: `Optional` vazio ou zero linhas alteradas vira `404 {"error":"not_found"}`. A resposta é a mesma para "não existe" e "é de outro usuário".
+4. **Teste**: copie o modelo `example.UserIsolationIntegrationTest`. `TestUsers.signIn` devolve um cliente HTTP já autenticado como um usuário novo.
+
+O que acontece se o escopo for esquecido:
+
+| Esquecimento | Resultado |
+|---|---|
+| SQL sem `user_id = :currentUserId` | `IllegalArgumentException` na primeira execução, sem tocar no banco |
+| repositório usando Spring Data, `JdbcClient`, `JdbcTemplate`, `DataSource` ou JPA direto | `UserScopeArchitectureTest` falha |
+| código sem usuário autenticado (rota pública, thread separada, tarefa agendada) | exceção; numa requisição, `401` |
+
+**Dados que não são de ninguém**, como as definições do currículo, usam Spring Data ou `JdbcClient` direto, num repositório anotado com `@SharedData("motivo")`. Esse repositório não pode tocar em tabelas com `user_id`.
+
+**Limites**: a verificação pega o filtro esquecido, não o filtro errado, porque não interpreta o SQL. Na revisão, confira condições com `or` (use parênteses), joins entre duas tabelas do usuário (filtre as duas), `on conflict ... do update` e o que está sob `@SharedData`.
+
 ## Estrutura de módulos
 
 ```
 src/main/java/com/axiom/
   AxiomApplication.java   ponto de entrada Spring Boot
   health/                 GET /api/health (infraestrutura, não é domínio)
+  userdata/               acesso a dados isolado por usuário, comum a todos os módulos (não é domínio)
   identity/               identidade e acesso do usuário
   goals/                  Goals e Career Tracks
   curriculum/             Learning Tracks, Skills, Modules, Topics, Prerequisites, Learning Resources
@@ -106,7 +153,7 @@ O módulo `curriculum` tem [README próprio](src/main/java/com/axiom/curriculum/
 
 Os termos seguem o glossário em [`CONTEXT.md`](../CONTEXT.md).
 
-Cada pacote de topo é um módulo de domínio. **Um módulo não importa classes de outro módulo.** Assim, uma extração futura para um serviço separado continua possível (ADR-0001). A regra é verificada pelo `ModuleBoundariesTest` (ArchUnit) e roda junto com `./gradlew test`. Ao criar um módulo novo, adicione-o à lista `MODULES` desse teste.
+Cada pacote de topo, exceto `health` e `userdata`, é um módulo de domínio. **Um módulo não importa classes de outro módulo.** Assim, uma extração futura para um serviço separado continua possível (ADR-0001). A regra é verificada pelo `ModuleBoundariesTest` (ArchUnit) e roda junto com `./gradlew test`. Ao criar um módulo novo, adicione-o à lista `MODULES` desse teste.
 
 Os módulos que só contêm `package-info.java` são fronteiras prontas para receber código.
 
@@ -124,3 +171,8 @@ Os testes que sobem o contexto Spring usam `TestcontainersConfiguration`: um Pos
 | `AxiomApplicationTests` | o contexto Spring sobe sem erro |
 | `health.HealthEndpointTest` | sobe o servidor em porta aleatória; `GET /api/health` responde 200 com `{"status":"UP"}` |
 | `ModuleBoundariesTest` | nenhum módulo de domínio depende de outro |
+| `UserScopeArchitectureTest` | nenhum módulo acessa o banco sem passar por `UserScopedJdbc`, salvo `identity` e classes `@SharedData` |
+| `userdata.UserScopedJdbcTest` | SQL sem o escopo do usuário é recusado antes de executar |
+| `example.UserIsolationIntegrationTest` | modelo: um usuário não lê nem altera dados de outro, via HTTP e Postgres reais |
+
+O pacote de teste `example` é um módulo fictício que só é carregado com o profile `example`. Para experimentar com `curl`, com o Postgres de pé: `./gradlew bootTestRun --args='--spring.profiles.active=example'` (cria as tabelas `example_books` e `example_pages` no banco configurado).

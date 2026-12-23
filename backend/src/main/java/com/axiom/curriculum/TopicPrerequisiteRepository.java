@@ -6,7 +6,10 @@ import org.springframework.data.jdbc.repository.query.Modifying;
 import org.springframework.data.jdbc.repository.query.Query;
 import org.springframework.data.repository.Repository;
 
+import com.axiom.userdata.SharedData;
+
 /** Not a CRUD repository: a row is only its key, so it is added or removed, never updated. */
+@SharedData("the curriculum is the same for every user")
 interface TopicPrerequisiteRepository extends Repository<TopicPrerequisite, Long> {
 
     @Modifying
