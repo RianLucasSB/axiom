@@ -25,7 +25,7 @@ export function TopicProgressSection({ slug, progress, onChange }: Props) {
     setSaving(true);
     setError(null);
     const result = await saveTopicProgress(slug, status);
-    if (result.kind === "ok") onChange(result.progress);
+    if (result.kind === "ok") onChange(result.saved);
     else setError(result.error);
     setSaving(false);
   }

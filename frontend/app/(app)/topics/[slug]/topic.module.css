@@ -109,6 +109,23 @@
   font-size: 0.875rem;
 }
 
+.resourceStatus {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.875rem;
+}
+
+.resourceStatus select {
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: inherit;
+  font: inherit;
+}
+
 .pending {
   border-color: var(--warning);
   color: var(--warning);
