@@ -32,7 +32,7 @@ class FlywayBaselineIntegrationTest {
         List<Map<String, Object>> history = jdbc.queryForList(
                 "select version, description, success from flyway_schema_history order by installed_rank");
 
-        assertThat(history).hasSize(1);
+        assertThat(history).allSatisfy(migration -> assertThat(migration).containsEntry("success", true));
         assertThat(history.getFirst())
                 .containsEntry("version", "1")
                 .containsEntry("description", "baseline")
