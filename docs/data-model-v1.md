@@ -37,7 +37,7 @@ Separado das definições de currículo (que são compartilháveis/reimportávei
 
 ## Mastery & Evidence (ver ADR-0003)
 
-- **Evidence** — id, user_id, skill_id, type (diagnostic | assessment_result | self_explanation | practical_application), source_ref (tabela + id de origem), recorded_at, summary
+- **Evidence** — id, user_id, skill_id, type (diagnostic | assessment_result | self_explanation | practical_application), diagnostic_answer (só em diagnostic: never_seen | seen_not_mastered | partially_mastered | well_mastered), source_ref (tabela + id de origem), recorded_at, summary
 - **UserSkillMastery** *(projeção, não editável diretamente)* — user_id, skill_id, state (not_started | learning | needs_reinforcement | mastered), last_evidence_id, updated_at
 
 `Evidence` é imutável por triggers no banco e só é removida junto com o próprio User. `UserSkillMastery` só existe com uma `Evidence` do mesmo User e Skill em `last_evidence_id`; sem linha, o estado é `not_started`.
