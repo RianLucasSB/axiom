@@ -73,6 +73,7 @@ app/
     demo/markdown-editor/   demonstração do editor (/demo/markdown-editor)
 components/
   markdown-editor/    editor markdown compartilhado (Topic Detail e Study Session)
+  study-notes/        lista e formulário de Study Notes de um Topic e, opcionalmente, de uma sessão
   mastery/            badge de Mastery por Skill, somente leitura (Roadmap e Topic Detail)
 proxy.ts              redireciona ao login quem não tem cookie de sessão
 ```

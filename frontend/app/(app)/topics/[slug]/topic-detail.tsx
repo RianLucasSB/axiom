@@ -5,6 +5,7 @@ import { fetchTopic, type Topic, type TopicStatus } from "./topic-api";
 import { TopicActivities } from "./topic-activities";
 import { TopicHeader } from "./topic-header";
 import { TopicNotFound } from "./topic-not-found";
+import { TopicNotes } from "./topic-notes";
 import { TopicObjectives } from "./topic-objectives";
 import { TopicPrerequisites } from "./topic-prerequisites";
 import { TopicProgressSection } from "./topic-progress";
@@ -117,6 +118,7 @@ export function TopicDetail({ slug }: { slug: string }) {
         slug={topic.slug}
         onStatusSaved={() => setAttempt((current) => current + 1)}
       />
+      <TopicNotes topicSlug={topic.slug} />
     </article>
   );
 }

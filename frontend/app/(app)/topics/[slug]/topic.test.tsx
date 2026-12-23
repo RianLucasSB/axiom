@@ -52,7 +52,10 @@ const json = (body: object, status = 200) => new Response(JSON.stringify(body), 
 
 beforeEach(() => {
   document.cookie = "XSRF-TOKEN=token";
-  vi.stubGlobal("fetch", fetchMock);
+  // As notas têm requisição e testes próprios (components/study-notes).
+  vi.stubGlobal("fetch", async (...args: Parameters<typeof fetch>) =>
+    String(args[0]).startsWith("/api/notes") ? json([]) : fetchMock(...args),
+  );
   fetchMock.mockImplementation(async (path) =>
     json(String(path).endsWith("/activities") ? activities : topic),
   );
