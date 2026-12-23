@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { StudyNotes } from "@/components/study-notes";
 import { formatMinutes } from "./format";
 import { ACTION_ERROR_MESSAGES, STATUS_LABELS } from "./messages";
 import {
@@ -186,6 +187,11 @@ export function StudySession({ id }: { id: string }) {
           {ACTION_ERROR_MESSAGES[error]}
         </p>
       )}
+      {/* Sempre montado, em qualquer estado da sessão: desmontar perderia o rascunho da nota. */}
+      <section aria-labelledby="session-notes" className={styles.section}>
+        <h2 id="session-notes">Notas desta sessão</h2>
+        <StudyNotes topicSlug={session.topicSlug} studySessionId={session.id} />
+      </section>
     </article>
   );
 }

@@ -67,8 +67,8 @@ app/
                       com aviso de pré-requisitos pendentes
     topics/[slug]/    Topic Detail: uma seção por arquivo, compostas em topic-detail.tsx
     session/          leva à Study Session em andamento ou pausada
-    session/[id]/     cronômetro e resumo; o tempo vem do servidor, somado ao decorrido
-                      desde a resposta
+    session/[id]/     cronômetro, resumo e notas da sessão; o tempo vem do servidor, somado
+                      ao decorrido desde a resposta
   (public)/           páginas sem sessão
     login/            tela de login (e-mail/senha e Google)
     demo/markdown-editor/   demonstração do editor (/demo/markdown-editor)
