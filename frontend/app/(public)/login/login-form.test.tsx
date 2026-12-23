@@ -17,7 +17,7 @@ it("depois de entrar, limpa a senha e libera o botão para um próximo login", a
   vi.mocked(fetchGoogleEnabled).mockResolvedValue(false);
   vi.mocked(login).mockResolvedValue({
     kind: "ok",
-    user: { id: "1", email: "ada@example.com", name: "Ada", authMethods: [], timezone: "UTC" },
+    user: { id: "1", email: "ada@example.com", name: "Ada", authMethods: [], timezone: "UTC", onboardingRequired: false },
   });
   render(<LoginForm />);
   const password = screen.getByLabelText<HTMLInputElement>("Senha");

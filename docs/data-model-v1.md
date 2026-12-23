@@ -60,7 +60,7 @@ Regra: `UserSkillMastery.state` só é recalculado quando uma nova `Evidence` é
 
 ## Diagnostic (ADR-0002)
 
-Não é uma tabela nova — é um `Evidence` com `type = diagnostic`, gerado em lote durante o Onboarding, uma linha por Skill respondida. O fluxo de onboarding em si não precisa de tabela própria: ele é um estado de UI (user ainda não tem nenhuma Evidence) resolvido ao criar as primeiras Evidences do usuário.
+Não é uma tabela nova — é um `Evidence` com `type = diagnostic`, gerado em lote durante o Onboarding, uma linha por Skill respondida. O fluxo de onboarding em si não precisa de tabela própria: ele é um estado de UI (user ainda não tem nenhuma Evidence) resolvido ao criar as primeiras Evidences do usuário. `GET /api/me` o expõe como `onboardingRequired`.
 
 ## Relacionamentos principais
 
