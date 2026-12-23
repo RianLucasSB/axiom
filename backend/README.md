@@ -89,6 +89,15 @@ unset AXIOM_USER_PASSWORD
 
 `reset-password` também encerra todas as sessões do usuário. Quem entra com Google pela primeira vez tem o usuário criado automaticamente, sem senha.
 
+## Leitura do currículo
+
+| Endpoint | O que faz |
+|---|---|
+| `GET /api/curriculum/tree` | `{"tracks":[...]}`: Learning Track → Skill → Module → Topic, na ordem do currículo |
+| `GET /api/topics/{slug}` | o Topic com trilha, Skill, Module, objetivos, recursos e pré-requisitos diretos; 404 `not_found` |
+
+Formato das respostas no [README do módulo](src/main/java/com/axiom/curriculum/README.md#leitura).
+
 ## Goals e Career Tracks
 
 | Endpoint | O que faz |
@@ -206,6 +215,7 @@ Os testes que sobem o contexto Spring usam `TestcontainersConfiguration`: um Pos
 | `curriculum.TopicDetailsSchemaIntegrationTest` | pré-requisitos, objetivos e recursos gravam e leem; auto-referência, duplicatas e `type`/`priority` inválidos são rejeitados pelo banco |
 | `curriculum.CurriculumFilesTest` | leitura e validação dos YAMLs; cada tipo de erro é relatado com arquivo e item |
 | `curriculum.CurriculumImportIntegrationTest` | importa os YAMLs reais duas vezes sem mudar nada na segunda; atualizações mantêm os ids; o que saiu do YAML fica no banco e no relatório |
+| `curriculum.CurriculumReadIntegrationTest` | árvore igual aos YAMLs reais e na ordem deles; detalhe do Topic; 404 e 401, via HTTP |
 | `admin.AdminCommandRunnerTest` | só o comando pedido roda; comando desconhecido falha |
 | `curriculum.TopicProgressIntegrationTest` | transições de status e timestamps, erros, isolamento por usuário, e que mudar o progresso não escreve em nenhuma outra tabela (Mastery/Evidence) |
 | `goals.GoalApiIntegrationTest` | seed dos Career Tracks, CRUD de Goal, validação e isolamento entre usuários, via HTTP |
