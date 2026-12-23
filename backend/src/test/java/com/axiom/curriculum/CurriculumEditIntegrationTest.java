@@ -56,6 +56,7 @@ class CurriculumEditIntegrationTest {
         jdbc.execute("drop table if exists edit_unknown_references");
         jdbc.update("delete from user_activity_statuses");
         jdbc.update("delete from user_topic_progress");
+        jdbc.update("delete from user_resource_statuses");
         jdbc.update("delete from users"); // Takes Evidence along.
         jdbc.update("delete from activities");
         for (String table : List.of("topic_prerequisites", "learning_objectives", "learning_resources")) {
@@ -255,6 +256,21 @@ class CurriculumEditIntegrationTest {
 
         assertThat(details()).containsOnly(1);
         assertThat(count("user_activity_statuses")).isEqualTo(1);
+    }
+
+    @Test
+    void topicWithResourceStatusOfAnyUserIsNotDeletedAndKeepsItsDefinition() throws Exception {
+        addDetails();
+        Long resource = jdbc.queryForObject("""
+                select r.id from learning_resources r join topics t on t.id = r.topic_id
+                where t.slug = 'edit-topic'""", Long.class);
+        assertThat(TestUsers.signIn(context, port).put("/api/resources/" + resource + "/status",
+                "{\"status\":\"done\"}").statusCode()).isEqualTo(200);
+
+        assertInUse(ana.delete("/api/topics/edit-topic"), "Há progresso registrado em recursos deste Topic.");
+
+        assertThat(details()).containsOnly(1);
+        assertThat(count("user_resource_statuses")).isEqualTo(1);
     }
 
     @Test
