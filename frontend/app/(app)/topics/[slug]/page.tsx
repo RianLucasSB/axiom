@@ -1,24 +1,19 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { TopicDetail } from "./topic-detail";
 
 export const metadata: Metadata = { title: "Topic Detail — Axiom" };
 
 export default function TopicDetailPage({ params }: PageProps<"/topics/[slug]">) {
   return (
-    <>
-      <h1>Topic Detail</h1>
-      <Suspense>
-        <TopicDetailPlaceholder params={params} />
-      </Suspense>
-    </>
+    <Suspense>
+      <TopicDetailForSlug params={params} />
+    </Suspense>
   );
 }
 
-async function TopicDetailPlaceholder({ params }: Pick<PageProps<"/topics/[slug]">, "params">) {
+async function TopicDetailForSlug({ params }: Pick<PageProps<"/topics/[slug]">, "params">) {
   const { slug } = await params;
-  return (
-    <p>
-      Em construção: <code>{slug}</code>
-    </p>
-  );
+  // A key descarta o estado do Topic anterior ao navegar para um pré-requisito.
+  return <TopicDetail key={slug} slug={slug} />;
 }
