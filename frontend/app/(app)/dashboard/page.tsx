@@ -1,12 +1,17 @@
 import type { Metadata } from "next";
+import styles from "./dashboard.module.css";
+import { TrackProgressCard } from "./track-progress-card";
 
 export const metadata: Metadata = { title: "Dashboard — Axiom" };
 
+/** Só compõe os cards. Cada um busca os próprios dados e trata o próprio carregamento e erro. */
 export default function DashboardPage() {
   return (
     <>
       <h1>Dashboard</h1>
-      <p>Em construção.</p>
+      <div className={styles.cards}>
+        <TrackProgressCard />
+      </div>
     </>
   );
 }
