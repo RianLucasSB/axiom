@@ -48,7 +48,7 @@ Regra: `UserSkillMastery.state` só é recalculado quando uma nova `Evidence` é
 
 - **Activity** — id, topic_id, learning_resource_id (nullable), type, title, estimated_duration_minutes, priority (high | medium | low), order *(compartilhada, gerada dos recursos primários)*
 - **UserActivityStatus** — user_id, activity_id, status (not_started | in_progress | done)
-- **StudySession** — id, user_id, activity_id (nullable), topic_id (nullable), planned_duration_minutes, actual_duration_minutes, started_at, ended_at, status (planned | in_progress | paused | completed)
+- **StudySession** — id, user_id, activity_id (nullable), topic_id, planned_duration_minutes (nullable), actual_duration_minutes, started_at, ended_at, status (planned | in_progress | paused | completed) *(no máximo uma `in_progress` por User; hoje só existem `in_progress` e `completed`)*
 - **Task** — id, user_id, title, date, source_activity_id (nullable), status *(itens do checklist diário/semanal — FR-08)*
 - **RoutineAvailability** — id, user_id, day_of_week, start_time, end_time, is_exception, exception_date (nullable)
 
