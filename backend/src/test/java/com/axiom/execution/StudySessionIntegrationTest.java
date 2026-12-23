@@ -42,7 +42,7 @@ import com.axiom.TestcontainersConfiguration;
 import com.axiom.identity.ApiClient;
 import com.axiom.identity.TestUsers;
 
-/** Starting and finishing Study Sessions, through HTTP and a real Postgres. */
+/** Starting, pausing, resuming, finishing and reading Study Sessions, through HTTP and a real Postgres. */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 @Import({TestcontainersConfiguration.class, StudySessionIntegrationTest.TestClock.class})
 class StudySessionIntegrationTest {
@@ -102,7 +102,9 @@ class StudySessionIntegrationTest {
         assertThat(JsonPath.<Map<String, Object>>read(response.body(), "$"))
                 .containsEntry("status", "in_progress")
                 .containsEntry("topicSlug", TOPIC)
+                .containsEntry("topicTitle", "Topic")
                 .containsEntry("activityId", null)
+                .containsEntry("activityTitle", null)
                 .containsEntry("plannedDurationMinutes", 50)
                 .containsEntry("actualDurationMinutes", null)
                 .containsEntry("endedAt", null)
@@ -119,6 +121,7 @@ class StudySessionIntegrationTest {
         assertThat(JsonPath.<Map<String, Object>>read(response.body(), "$"))
                 .containsEntry("topicSlug", TOPIC)
                 .containsEntry("activityId", (int) activity)
+                .containsEntry("activityTitle", "Course")
                 .containsEntry("plannedDurationMinutes", null);
     }
 
@@ -238,6 +241,48 @@ class StudySessionIntegrationTest {
     }
 
     @Test
+    void readingASessionMeasuresTheTimeInEachStateWithoutChangingIt() throws Exception {
+        String id = start(ana);
+        Map<String, Object> saved = jdbc.queryForMap("select * from study_sessions where id = ?::uuid", id);
+        clock.advance(Duration.ofMinutes(10));
+        assertSession(read(ana, id), "in_progress", 600, null);
+        assertThat(jdbc.queryForMap("select * from study_sessions where id = ?::uuid", id)).isEqualTo(saved);
+
+        post(ana, id, "pause");
+        clock.advance(Duration.ofMinutes(5));
+        assertSession(read(ana, id), "paused", 600, null);
+
+        String finished = finish(ana, id).body();
+        assertThat(read(ana, id).body()).isEqualTo(finished);
+    }
+
+    @Test
+    void theActiveSessionIsTheOneInProgressOrPaused() throws Exception {
+        assertThat(ana.get("/api/sessions/active").statusCode()).isEqualTo(204);
+
+        String id = start(ana);
+        assertThat(ana.get("/api/sessions/active").body()).isEqualTo(read(ana, id).body());
+        post(ana, id, "pause");
+        assertThat(ana.get("/api/sessions/active").body()).isEqualTo(read(ana, id).body());
+
+        finish(ana, id);
+        assertThat(ana.get("/api/sessions/active").statusCode()).isEqualTo(204);
+    }
+
+    @Test
+    void someoneElsesSessionCannotBeRead() throws Exception {
+        ApiClient bia = TestUsers.signIn(context, port);
+        String id = start(ana);
+
+        assertError(read(bia, id), 404, "not_found");
+        assertThat(bia.get("/api/sessions/active").statusCode()).isEqualTo(204);
+        assertError(read(ana, UUID.randomUUID().toString()), 404, "not_found");
+        assertError(read(ana, "not-a-uuid"), 400, "invalid_request");
+        assertThat(new ApiClient(port).get("/api/sessions/active").statusCode()).isEqualTo(401);
+        assertThat(new ApiClient(port).get("/api/sessions/" + id).statusCode()).isEqualTo(401);
+    }
+
+    @Test
     void sessionsBelongToEachUser() throws Exception {
         ApiClient bia = TestUsers.signIn(context, port);
         String anas = start(ana);
@@ -305,6 +350,10 @@ class StudySessionIntegrationTest {
         HttpResponse<String> response = client.post("/api/sessions", FROM_TOPIC);
         assertThat(response.statusCode()).as(response.body()).isEqualTo(201);
         return id(response);
+    }
+
+    private static HttpResponse<String> read(ApiClient client, String id) throws Exception {
+        return client.get("/api/sessions/" + id);
     }
 
     private static HttpResponse<String> finish(ApiClient client, String id) throws Exception {

@@ -1,0 +1,82 @@
+.session {
+  display: grid;
+  gap: 32px;
+}
+
+.session :is(h1, h2, p) {
+  margin: 0;
+}
+
+.section {
+  display: grid;
+  gap: 12px;
+}
+
+.section h2 {
+  font-size: 1.125rem;
+}
+
+.details,
+.comparison {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.details dt,
+.comparison dt {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.details dd,
+.comparison dd {
+  margin: 0;
+}
+
+.details a {
+  color: inherit;
+}
+
+.comparison dd {
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.timer {
+  font-size: 3.5rem;
+  font-weight: 600;
+  /* Dígitos de mesma largura: o texto não treme a cada segundo. */
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.empty {
+  padding: 32px 24px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  text-align: center;
+}
+
+.empty h1 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.empty p {
+  max-width: 480px;
+  margin: 8px auto 16px;
+}
