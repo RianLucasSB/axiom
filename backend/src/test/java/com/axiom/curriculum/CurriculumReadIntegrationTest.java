@@ -62,8 +62,8 @@ class CurriculumReadIntegrationTest {
     /** Requests only see committed data, so there is no rollback, and the database is shared with other test classes. */
     @AfterEach
     void deleteCurriculum() {
-        for (String table : List.of("user_topic_progress", "topic_prerequisites", "learning_objectives", "learning_resources", "topics",
-                "modules", "skills", "learning_tracks")) {
+        for (String table : List.of("user_topic_progress", "user_resource_statuses", "topic_prerequisites",
+                "learning_objectives", "learning_resources", "topics", "modules", "skills", "learning_tracks")) {
             jdbc.update("delete from " + table);
         }
     }
@@ -135,8 +135,9 @@ class CurriculumReadIntegrationTest {
                   "learningObjectives": [{"description": "Explain it"}, {"description": "Apply it"}],
                   "learningResources": [
                     {"type": "COURSE", "title": "Course", "url": "https://example.com/course", "priority": "PRIMARY",
-                     "notes": "Notes"},
-                    {"type": "PRACTICE", "title": "Exercise", "url": null, "priority": "PRACTICE", "notes": null}
+                     "notes": "Notes", "status": "not_started"},
+                    {"type": "PRACTICE", "title": "Exercise", "url": null, "priority": "PRACTICE", "notes": null,
+                     "status": "not_started"}
                   ],
                   "prerequisites": [],
                   "progress": {"status": "not_started", "startedAt": null, "completedAt": null}

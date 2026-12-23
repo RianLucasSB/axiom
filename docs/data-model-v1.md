@@ -33,7 +33,7 @@ Estas entidades são populadas pelo comando `import-curriculum` (ver `backend/RE
 Separado das definições de currículo (que são compartilháveis/reimportáveis) porque representam estado do usuário, não estrutura:
 
 - **UserTopicProgress** — user_id, topic_id, status (not_started | in_progress | done), started_at, completed_at
-- **UserResourceStatus** — user_id, resource_id, status (not_started | in_progress | done)
+- **UserResourceStatus** — user_id, resource_id, status (not_started | in_progress | done) *(sem linha, `not_started`; bloqueia a exclusão do Topic)*
 
 ## Mastery & Evidence (ver ADR-0003)
 
@@ -48,8 +48,8 @@ Regra: `UserSkillMastery.state` só é recalculado quando uma nova `Evidence` é
 
 - **Activity** — id, topic_id, learning_resource_id (nullable), type, title, estimated_duration_minutes, priority (high | medium | low), order *(compartilhada, gerada dos recursos primários)*
 - **UserActivityStatus** — user_id, activity_id, status (not_started | in_progress | done)
-- **StudySession** — id, user_id, activity_id (nullable), topic_id, planned_duration_minutes (nullable), actual_duration_minutes, started_at, ended_at, status (planned | in_progress | paused | completed) *(no máximo uma `in_progress` por User; hoje só existem `in_progress` e `completed`)*
-- **Task** — id, user_id, title, date, source_activity_id (nullable), status *(itens do checklist diário/semanal — FR-08)*
+- **StudySession** — id, user_id, activity_id (nullable), topic_id, planned_duration_minutes (nullable), actual_duration_minutes, started_at, ended_at, accumulated_ms, running_since (nullable), status (planned | in_progress | paused | completed) *(no máximo uma `in_progress` ou `paused` por User; `planned` ainda não existe)*
+- **Task** — id, user_id, title, date, source_activity_id (nullable), status (pending | done) *(itens do checklist diário/semanal — FR-08; concluir uma Task vinculada conclui a Activity para o usuário)*
 - **RoutineAvailability** — id, user_id, day_of_week, start_time, end_time, is_exception, exception_date (nullable)
 
 ## Knowledge (mínimo usado no Topic Detail / Study Session do V1)
@@ -79,7 +79,7 @@ Activity ──1:N── UserActivityStatus (por User)
 Skill ──1:N── Evidence ──N:1── User
 Skill ──1:1── UserSkillMastery (por User) ──N:1── Evidence (last_evidence_id)
 User ──1:N── StudyNote ──N:1── Topic / StudySession (opcional)
-User ──1:N── Task
+User ──1:N── Task ──N:1── Activity (opcional)
 User ──1:N── RoutineAvailability
 ```
 

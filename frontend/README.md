@@ -56,7 +56,8 @@ app/
   auth.ts             chamadas de login, logout e /api/me
   (app)/              páginas que exigem sessão
     app-shell.tsx     menu, usuário logado e verificação da sessão em /api/me
-    onboarding/       primeiro acesso; o app-shell traz para cá quem não tem Evidence
+    onboarding/       primeiro acesso; o app-shell traz para cá quem não tem Evidence.
+                      onboarding.tsx lista os passos; os visitados ficam montados
     goals/            lista, criação, edição e exclusão de Goals
     dashboard/        a página só compõe cards; cada card busca os próprios dados
     roadmap/          árvore Learning Track → Skill → Module → Topic, somente leitura,
@@ -68,6 +69,7 @@ app/
     demo/markdown-editor/   demonstração do editor (/demo/markdown-editor)
 components/
   markdown-editor/    editor markdown compartilhado (Topic Detail e Study Session)
+  mastery/            badge de Mastery por Skill, somente leitura (Roadmap e Topic Detail)
 proxy.ts              redireciona ao login quem não tem cookie de sessão
 ```
 

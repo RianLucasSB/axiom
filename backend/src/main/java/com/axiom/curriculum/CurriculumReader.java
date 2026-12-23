@@ -26,7 +26,8 @@ import com.axiom.userdata.SharedData;
  * and never mixes the state before and after an import. {@code sort_order} is not unique: {@code id} breaks ties.
  *
  * <p>The queries here only touch shared tables. The progress of the current user comes from
- * {@link TopicProgressRepository}, which is scoped by user, and joins the same transaction.
+ * {@link TopicProgressRepository} and {@link ResourceStatusRepository}, which are scoped by user, and joins the same
+ * transaction.
  */
 @Repository
 @SharedData("the curriculum definitions are the same for every user")
@@ -46,10 +47,12 @@ class CurriculumReader {
 
     private final JdbcClient jdbc;
     private final TopicProgressRepository progress;
+    private final ResourceStatusRepository resourceStatuses;
 
-    CurriculumReader(JdbcClient jdbc, TopicProgressRepository progress) {
+    CurriculumReader(JdbcClient jdbc, TopicProgressRepository progress, ResourceStatusRepository resourceStatuses) {
         this.jdbc = jdbc;
         this.progress = progress;
+        this.resourceStatuses = resourceStatuses;
     }
 
     /** One query per level, plus one for prerequisites and one for progress, whatever the size of the curriculum. */
@@ -111,10 +114,13 @@ class CurriculumReader {
     }
 
     private List<Resource> resources(long topicId) {
-        return jdbc.sql("""
-                        select id, type, title, url, priority, notes from learning_resources
-                        where topic_id = :topicId order by sort_order, id""")
-                .param("topicId", topicId).query(Resource.class).list();
+        Map<Long, ProgressStatus> statuses = resourceStatuses.findByTopicId(topicId);
+        return jdbc.sql("select * from learning_resources where topic_id = :topicId order by sort_order, id")
+                .param("topicId", topicId).query(LearningResource.class).list().stream()
+                .map(resource -> new Resource(resource.id(), resource.type(), resource.title(), resource.url(),
+                        resource.priority(), resource.notes(),
+                        statuses.getOrDefault(resource.id(), ProgressStatus.NOT_STARTED)))
+                .toList();
     }
 
     private List<PrerequisiteRow> prerequisites(long topicId) {

@@ -1,6 +1,6 @@
 # Módulo execution
 
-Activities, Study Sessions e Routine Availability (termos em [`CONTEXT.md`](../../../../../../../CONTEXT.md), modelo lógico em [`docs/data-model-v1.md`](../../../../../../../docs/data-model-v1.md)).
+Activities, Tasks, Study Sessions e Routine Availability (termos em [`CONTEXT.md`](../../../../../../../CONTEXT.md), modelo lógico em [`docs/data-model-v1.md`](../../../../../../../docs/data-model-v1.md)).
 
 ## Activities
 
@@ -27,17 +27,46 @@ A aplicação gera uma Activity por Learning Resource `PRIMARY`, sempre que sobe
 
 Topics sem recurso primário, como os de "entrega da fase", ficam sem Activities.
 
+## Tasks
+
+Migration: `V13__tasks.sql`. Uma Task é um item do checklist de um dia (FR-08). Pode ser avulsa ou vinculada a uma Activity (`source_activity_id`). Endpoints e erros em [`backend/README.md`](../../../../../../README.md#plano-do-dia-tasks).
+
+### Decisão: concluir a Task conclui a Activity, e só isso se propaga
+
+| Ação | Efeito na Activity de origem |
+|---|---|
+| Concluir a Task | O status do usuário nela vira `DONE`, na mesma transação. Repetir a conclusão dá o mesmo resultado. |
+| Reabrir a Task (`PENDING`) | Nenhum: a Activity continua `DONE`. |
+| Remover a Task, concluída ou não | Nenhum. |
+| Adicionar ao dia uma Activity já `DONE` | Nenhum. A Task nasce `PENDING`, por exemplo para rever o conteúdo. |
+
+- **Por que reabrir não desfaz**: a mesma Activity pode estar em vários dias e pode ser concluída fora do plano. A Task não sabe se foi ela que a concluiu, e desfazer apagaria progresso registrado por outro caminho. O custo: quem marca uma Task por engano precisa reabrir também a Activity, o que só será possível com a AXI-42.
+- **O contrário não acontece**: mudar o status da Activity não altera as Tasks dela.
+- **Um lugar só grava o status da Activity**: `ActivityRepository.saveStatus`. A AXI-42 deve usar o mesmo método.
+- É progresso de conteúdo: nada aqui escreve Evidence, Mastery ou o progresso do Topic (ADR-0003).
+
+### Outras decisões
+
+| Escolha | Motivo |
+|---|---|
+| Uma Activity com Task não pode ser excluída (chave estrangeira sem ação) | É a [regra das tabelas que apontam para `activities`](../curriculum/README.md#o-que-a-exclusão-faz). Excluir o Topic dela responde 409 `in_use`, e a Task fica intacta. Para excluir, remova antes as Tasks, de todos os usuários. |
+| O título é copiado da Activity na criação, ou é o que o usuário enviar | O plano guarda o que foi planejado, mesmo que o currículo mude depois. Um título próprio serve para dividir uma Activity longa entre dias. |
+| Cada Activity entra uma vez por dia (`unique`) | Evita duplicata por clique repetido. Em outro dia ela pode entrar de novo. Tasks avulsas podem se repetir. |
+| O cliente sempre envia a data | O dia é o do calendário do usuário; o servidor não precisa adivinhar o "hoje" dele. |
+| A semana vai de segunda a domingo | Padrão ISO 8601. |
+
 ## Study Sessions
 
-Migration: `V11__study_sessions.sql`. Endpoints em [`backend/README.md`](../../../../../../README.md#study-sessions).
+Migrations: `V11__study_sessions.sql` e `V14__study_sessions_pause.sql`. Endpoints em [`backend/README.md`](../../../../../../README.md#study-sessions).
 
 | Regra | Motivo |
 |---|---|
 | Começa de um Topic ou de uma Activity, e `topic_id` é sempre gravado | A Activity já determina o Topic. Gravá-lo preserva o histórico se a Activity mudar de Topic. |
-| Uma sessão `IN_PROGRESS` por usuário, garantida por índice único parcial | Uma consulta antes do `insert` deixaria passar duas requisições simultâneas. |
-| Início, fim e duração vêm do relógio do banco | O cliente não informa horários. |
+| Uma sessão ativa (`IN_PROGRESS` ou `PAUSED`) por usuário, garantida por índice único parcial | Uma consulta antes do `insert` deixaria passar duas requisições simultâneas. |
+| Início, fim e duração vêm do `Clock` da aplicação | O cliente não informa horários, e os testes controlam o tempo. |
 | Duração em minutos inteiros, arredondada para baixo | Uma sessão de menos de um minuto grava 0. `started_at` e `ended_at` guardam o valor exato. |
 | Duração planejada opcional, sem valor padrão | Não se inventa um plano que o usuário não fez. |
 | Concluir a sessão não muda o status da Activity nem do Topic | Tempo de estudo não é conclusão de conteúdo, nem Evidence (ADR-0003). |
-
-Pausar e retomar (AXI-45) ainda não existe: falta acrescentar `PAUSED` ao check de status e o tempo acumulado.
+| `accumulated_ms` soma os intervalos fechados; `running_since` marca o início do intervalo aberto | Pausar e concluir fecham o intervalo; retomar abre outro. Em milissegundos, para várias pausas não acumularem arredondamento. |
+| Numa sessão concluída, `actual_duration_minutes` já desconta as pausas | Para somar ou listar, basta essa coluna; `ended_at - started_at` inclui as pausas. |
+| A resposta traz `elapsedSeconds`, medido em `serverTime` | O cronômetro soma o tempo desde `serverTime` só se a sessão estiver `in_progress`. |
