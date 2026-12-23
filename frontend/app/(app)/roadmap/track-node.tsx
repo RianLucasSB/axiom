@@ -1,3 +1,4 @@
+import { AddItem } from "./add-item";
 import type { LearningTrack } from "./curriculum-api";
 import styles from "./roadmap.module.css";
 import { SkillNode } from "./skill-node";
@@ -17,6 +18,7 @@ export function TrackNode({ track }: { track: LearningTrack }) {
         {track.skills.map((skill) => (
           <SkillNode key={skill.id} skill={skill} />
         ))}
+        <AddItem kind="skill" parentSlug={track.slug} parentTitle={track.title} />
       </div>
     </details>
   );

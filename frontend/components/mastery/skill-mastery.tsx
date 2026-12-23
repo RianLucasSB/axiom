@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { fetchMastery, type MasteryState } from "./mastery-api";
 import { MasteryBadge } from "./mastery-badge";
 import styles from "./mastery-badge.module.css";
@@ -11,6 +11,7 @@ type Masteries =
   | { kind: "error" };
 
 const MasteryContext = createContext<Masteries>({ kind: "loading" });
+const ReloadContext = createContext<() => Promise<void>>(async () => {});
 
 /**
  * Busca o Mastery uma vez para todos os `SkillMasteryBadge` abaixo. É uma requisição à parte
@@ -35,7 +36,24 @@ export function MasteryProvider({ children }: { children: ReactNode }) {
     return () => controller.abort();
   }, []);
 
-  return <MasteryContext value={masteries}>{children}</MasteryContext>;
+  const reload = useCallback(async () => {
+    try {
+      setMasteries({ kind: "loaded", bySkill: await fetchMastery() });
+    } catch {
+      // Continua valendo o Mastery já carregado.
+    }
+  }, []);
+
+  return (
+    <MasteryContext value={masteries}>
+      <ReloadContext value={reload}>{children}</ReloadContext>
+    </MasteryContext>
+  );
+}
+
+/** Busca o Mastery de novo, para quando surge uma Skill. A promessa nunca falha. */
+export function useReloadMastery(): () => Promise<void> {
+  return useContext(ReloadContext);
 }
 
 /** Badge da Skill com esse slug, a partir do `MasteryProvider` acima dele. */
