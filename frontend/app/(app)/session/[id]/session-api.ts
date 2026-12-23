@@ -31,8 +31,15 @@ export type ActionResult =
 
 /** De onde a sessão começa. A da Activity também fica associada ao Topic dela. */
 export type SessionOrigin = { topicSlug: string } | { activityId: number };
-export type StartError = "unauthenticated" | "invalid_origin" | "unavailable";
-export type StartResult = { kind: "ok"; id: string } | { kind: "error"; error: StartError };
+export type StartError =
+  | "unauthenticated"
+  | "invalid_origin"
+  | "invalid_duration"
+  | "unavailable";
+/** `active`: nada foi criado, porque a sessão desse id já estava em andamento ou pausada. */
+export type StartResult =
+  | { kind: "ok" | "active"; id: string }
+  | { kind: "error"; error: StartError };
 
 const ERRORS_BY_STATUS: Record<number, ActionError> = {
   401: "unauthenticated",
@@ -53,17 +60,27 @@ export async function fetchActiveSession(signal?: AbortSignal): Promise<Reading 
 }
 
 /** O id da sessão criada ou, se já houver uma em andamento ou pausada, o dela. */
-export async function startSession(origin: SessionOrigin): Promise<StartResult> {
+export async function startSession(
+  origin: SessionOrigin,
+  plannedDurationMinutes?: number,
+): Promise<StartResult> {
   try {
-    const response = await send("POST", "/api/sessions", origin);
+    const response = await send("POST", "/api/sessions", { ...origin, plannedDurationMinutes });
     if (response.ok) return { kind: "ok", id: ((await response.json()) as StudySession).id };
+    if (response.status === 400) {
+      const { error } = (await response.json()) as { error?: string };
+      // A origem inexistente tem código próprio: sobra a duração.
+      return {
+        kind: "error",
+        error: error === "invalid_request" ? "invalid_duration" : "invalid_origin",
+      };
+    }
     await response.text();
     if (response.status === 401) return { kind: "error", error: "unauthenticated" };
-    if (response.status === 400) return { kind: "error", error: "invalid_origin" };
     if (response.status === 409) {
       const active = await fetchActiveSession();
       // Sem sessão ativa, ela terminou nesse intervalo: tentar de novo cria uma.
-      if (active) return { kind: "ok", id: active.session.id };
+      if (active) return { kind: "active", id: active.session.id };
     }
   } catch {
     // Sem resposta utilizável: mesmo tratamento dos demais erros.
