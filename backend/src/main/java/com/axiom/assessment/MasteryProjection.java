@@ -4,7 +4,9 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,7 +27,7 @@ class MasteryProjection {
         this.jdbc = jdbc;
     }
 
-    /** Joins the caller's transaction, if any, so several Skills can be recorded all or nothing. */
+    /** Always adds an Evidence. Joins the caller's transaction, if any. */
     @Transactional
     void recordDiagnostic(long skillId, DiagnosticAnswer answer) {
         lockMasteryOfCurrentUser();
@@ -37,6 +39,21 @@ class MasteryProjection {
                 .param("answer", answer.name()).param("summary", answer.summary())
                 .update();
         recompute(skillId);
+    }
+
+    /**
+     * All or nothing. An answer equal to the latest Diagnostic of its Skill is skipped, which makes repeating the whole
+     * confirmation harmless. The lock comes before the read, so simultaneous confirmations see each other's Evidence.
+     */
+    @Transactional
+    void confirmDiagnostic(List<SkillAnswer> answers) {
+        lockMasteryOfCurrentUser();
+        Map<Long, DiagnosticAnswer> latest = findLatestDiagnosticAnswers();
+        for (SkillAnswer answer : answers) {
+            if (answer.answer() != latest.get(answer.skillId())) {
+                recordDiagnostic(answer.skillId(), answer.answer());
+            }
+        }
     }
 
     /** Every Skill of the curriculum, in its order. */
@@ -70,6 +87,17 @@ class MasteryProjection {
                         from (select cast(:currentUserId as uuid) as user_id) me
                         where me.user_id = :currentUserId""")
                 .query((rs, row) -> true).single();
+    }
+
+    /** By Skill id. */
+    private Map<Long, DiagnosticAnswer> findLatestDiagnosticAnswers() {
+        return jdbc.sql("""
+                        select distinct on (skill_id) skill_id, diagnostic_answer from evidence
+                        where user_id = :currentUserId and type = 'DIAGNOSTIC'
+                        order by skill_id, recorded_at desc, id desc""")
+                .query((rs, row) -> Map.entry(rs.getLong("skill_id"),
+                        DiagnosticAnswer.valueOf(rs.getString("diagnostic_answer"))))
+                .stream().collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
     }
 
     private void recompute(long skillId) {

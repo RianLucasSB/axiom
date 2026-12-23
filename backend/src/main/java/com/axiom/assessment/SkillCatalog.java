@@ -1,7 +1,8 @@
 package com.axiom.assessment;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -23,7 +24,11 @@ class SkillCatalog {
         return jdbc.sql("select id from skills where slug = :slug").param("slug", slug).query(Long.class).optional();
     }
 
-    Set<String> findAllSlugs() {
-        return jdbc.sql("select slug from skills").query(String.class).set();
+    Map<String, Long> findIdsBySlug() {
+        Map<String, Long> ids = new HashMap<>();
+        jdbc.sql("select slug, id from skills").query(rs -> {
+            ids.put(rs.getString("slug"), rs.getLong("id"));
+        });
+        return ids;
     }
 }

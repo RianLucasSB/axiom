@@ -10,11 +10,14 @@ import {
   type TopicStatus,
 } from "../roadmap/curriculum-api";
 import { Onboarding } from "./onboarding";
-import { previewMastery } from "./preview-api";
+import { confirmDiagnostic, previewMastery } from "./onboarding-api";
 
 vi.mock("../goals/goals-api");
 vi.mock("../roadmap/curriculum-api");
-vi.mock("./preview-api");
+vi.mock("./onboarding-api");
+
+const router = { replace: vi.fn() };
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 let stored: Goal[];
 
@@ -347,4 +350,65 @@ it("sinaliza os pré-requisitos pendentes de outras Skills, mesmo com domínio d
   expect(row("Skill ml").textContent).toContain("1 pré-requisito pendente");
   expect(row("Skill ml").textContent).toContain("Topic 8 (não iniciado)");
   expect(row("Skill python").textContent).not.toContain("pré-requisito");
+});
+
+const CONFIRM = "Confirmar e ir ao Dashboard";
+const confirmButton = () => screen.getByRole<HTMLButtonElement>("button", { name: CONFIRM });
+
+it("confirmar grava as respostas uma vez só e vai ao Dashboard", async () => {
+  vi.mocked(previewMastery).mockResolvedValue(allMastered);
+  let resolveConfirm!: () => void;
+  vi.mocked(confirmDiagnostic).mockReturnValue(new Promise((resolve) => (resolveConfirm = resolve)));
+  await openSummary();
+  await screen.findAllByText("Mastery: Mastered");
+  const button = confirmButton();
+  fireEvent.click(button);
+  fireEvent.click(button);
+
+  expect(confirmDiagnostic).toHaveBeenCalledExactlyOnceWith({
+    python: "never_seen",
+    ml: "never_seen",
+    agents: "never_seen",
+    conversation: "never_seen",
+  });
+  // Uma troca feita agora não entraria no que já foi enviado.
+  expect(screen.getByLabelText<HTMLSelectElement>("Skill ml").disabled).toBe(true);
+  expect(screen.getByRole<HTMLButtonElement>("button", { name: "Voltar" }).disabled).toBe(true);
+  expect(router.replace).not.toHaveBeenCalled();
+
+  await act(async () => resolveConfirm());
+  expect(router.replace).toHaveBeenCalledExactlyOnceWith("/dashboard");
+  expect(button.disabled).toBe(true);
+});
+
+it("só confirma com a prévia das respostas atuais na tela", async () => {
+  vi.mocked(previewMastery).mockRejectedValueOnce(new Error("HTTP 500"));
+  await openSummary();
+  await screen.findByRole("alert");
+  expect(confirmButton().disabled).toBe(true);
+
+  vi.mocked(previewMastery).mockResolvedValue(allMastered);
+  click("Tentar de novo");
+  await screen.findAllByText("Mastery: Mastered");
+  expect(confirmButton().disabled).toBe(false);
+
+  choose("Skill ml", "well_mastered");
+  expect(confirmButton().disabled).toBe(true);
+  await within(row("Skill ml")).findByText("Mastery: Mastered");
+  expect(confirmButton().disabled).toBe(false);
+});
+
+it("falha ao confirmar mantém as respostas e permite tentar de novo", async () => {
+  vi.mocked(previewMastery).mockResolvedValue(allMastered);
+  vi.mocked(confirmDiagnostic).mockRejectedValueOnce(new Error("HTTP 500"));
+  await openSummary();
+  await screen.findAllByText("Mastery: Mastered");
+  click(CONFIRM);
+  expect((await screen.findByRole("alert")).textContent).toContain("Não foi possível confirmar");
+  expect(router.replace).not.toHaveBeenCalled();
+  expect(screen.getByLabelText<HTMLSelectElement>("Skill ml").value).toBe("never_seen");
+
+  click(CONFIRM);
+  await vi.waitFor(() => expect(router.replace).toHaveBeenCalledWith("/dashboard"));
+  expect(screen.queryByRole("alert")).toBeNull();
 });
