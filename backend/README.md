@@ -95,6 +95,7 @@ unset AXIOM_USER_PASSWORD
 |---|---|
 | `GET /api/curriculum/tree` | `{"tracks":[...]}`: Learning Track → Skill → Module → Topic, na ordem do currículo, com o `status` do usuário em cada Topic e nos pré-requisitos diretos dele |
 | `GET /api/topics/{slug}` | o Topic com trilha, Skill, Module, objetivos, recursos, pré-requisitos diretos e o progresso do usuário; 404 `not_found` |
+| `GET /api/curriculum/progress` | Topics concluídos pelo usuário e total de Topics, por Learning Track |
 
 Formato das respostas no [README do módulo](src/main/java/com/axiom/curriculum/README.md#leitura).
 
@@ -253,6 +254,7 @@ Os testes que sobem o contexto Spring usam `TestcontainersConfiguration`: um Pos
 | `curriculum.CurriculumEditIntegrationTest` | criação, edição e exclusão de Skill, Module e Topic via HTTP; slug duplicado e exclusão de item em uso respondem 409, inclusive para tabelas desconhecidas, sem apagar nada |
 | `admin.AdminCommandRunnerTest` | só o comando pedido roda; comando desconhecido falha |
 | `curriculum.TopicProgressIntegrationTest` | transições de status e timestamps, erros, isolamento por usuário, e que mudar o progresso não escreve em nenhuma outra tabela (Mastery/Evidence) |
+| `curriculum.TrackProgressIntegrationTest` | Topics concluídos e total por Learning Track, só `done`, isolado por usuário e sem Mastery na resposta, via HTTP |
 | `goals.GoalApiIntegrationTest` | seed dos Career Tracks, CRUD de Goal, validação e isolamento entre usuários, via HTTP |
 | `persistence.EvidenceSchemaIntegrationTest` | `update`, `delete` e `truncate` em `evidence` falham; excluir o usuário leva a Evidence junto; `last_evidence_id` só aceita Evidence do mesmo usuário e Skill |
 | `assessment.MasteryRulesTest` | tabela de decisão da projeção de Mastery |

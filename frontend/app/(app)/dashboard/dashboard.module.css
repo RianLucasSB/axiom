@@ -1,0 +1,23 @@
+/* Comum a todos os cards do Dashboard. O estilo de um card só fica no módulo dele. */
+.cards {
+  display: grid;
+  gap: 16px;
+}
+
+.card {
+  display: grid;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.card h2,
+.card h3,
+.card p {
+  margin: 0;
+}
+
+.card h2 {
+  font-size: 1.125rem;
+}
