@@ -103,7 +103,9 @@ class OnboardingIntegrationTest {
         long skill = jdbc.queryForObject("""
                 insert into skills (learning_track_id, slug, title, sort_order) values (?, ?, 'Skill', 1)
                 returning id""", Long.class, track, "onboarding-" + suffix);
-        jdbc.update("insert into evidence (user_id, skill_id, type, summary) values (?, ?, ?, 'Test')",
-                owner, skill, type);
+        jdbc.update("""
+                insert into evidence (user_id, skill_id, type, diagnostic_answer, summary)
+                values (?, ?, ?, ?, 'Test')""",
+                owner, skill, type, type.equals("DIAGNOSTIC") ? "NEVER_SEEN" : null);
     }
 }
