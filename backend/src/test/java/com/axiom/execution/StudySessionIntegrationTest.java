@@ -1,0 +1,281 @@
+package com.axiom.execution;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.net.http.HttpResponse;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+
+import com.jayway.jsonpath.JsonPath;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.ApplicationContext;
+import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+import com.axiom.TestcontainersConfiguration;
+import com.axiom.identity.ApiClient;
+import com.axiom.identity.TestUsers;
+
+/** Starting and finishing Study Sessions, through HTTP and a real Postgres. */
+@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
+@Import(TestcontainersConfiguration.class)
+class StudySessionIntegrationTest {
+
+    private static final String TOPIC = "session-topic";
+    private static final String FROM_TOPIC = "{\"topicSlug\":\"" + TOPIC + "\"}";
+
+    @LocalServerPort
+    int port;
+
+    @Autowired
+    ApplicationContext context;
+
+    @Autowired
+    JdbcTemplate jdbc;
+
+    long topic;
+    long activity;
+    ApiClient ana;
+
+    @BeforeEach
+    void setUp() throws Exception {
+        long track = insert("insert into learning_tracks (slug, title, kind, sort_order)"
+                + " values ('session-track', 'T', 'TECHNICAL', 1)");
+        long skill = insert("insert into skills (learning_track_id, slug, title, sort_order)"
+                + " values (?, 'session-skill', 'S', 1)", track);
+        long module = insert("insert into modules (skill_id, slug, title, sort_order)"
+                + " values (?, 'session-module', 'M', 1)", skill);
+        topic = insert("insert into topics (module_id, slug, title, difficulty, estimated_hours, sort_order)"
+                + " values (?, ?, 'Topic', 'FOUNDATIONAL', 5, 1)", module, TOPIC);
+        activity = insert("insert into activities"
+                + " (topic_id, type, title, estimated_duration_minutes, priority, sort_order)"
+                + " values (?, 'COURSE', 'Course', 30, 'HIGH', 1)", topic);
+        ana = TestUsers.signIn(context, port);
+    }
+
+    /** Not transactional, because the server runs in other threads. */
+    @AfterEach
+    void cleanUp() {
+        jdbc.update("delete from study_sessions where topic_id = ?", topic);
+        jdbc.update("delete from activities where topic_id = ?", topic);
+        jdbc.update("delete from topics where id = ?", topic);
+        jdbc.update("delete from modules where slug = 'session-module'");
+        jdbc.update("delete from skills where slug = 'session-skill'");
+        jdbc.update("delete from learning_tracks where slug = 'session-track'");
+    }
+
+    @Test
+    void startingFromATopicCreatesASessionInProgress() throws Exception {
+        HttpResponse<String> response = ana.post("/api/sessions",
+                "{\"topicSlug\":\"" + TOPIC + "\",\"plannedDurationMinutes\":50}");
+
+        assertThat(response.statusCode()).as(response.body()).isEqualTo(201);
+        assertThat(JsonPath.<Map<String, Object>>read(response.body(), "$"))
+                .containsEntry("status", "in_progress")
+                .containsEntry("topicSlug", TOPIC)
+                .containsEntry("activityId", null)
+                .containsEntry("plannedDurationMinutes", 50)
+                .containsEntry("actualDurationMinutes", null)
+                .containsEntry("endedAt", null)
+                .hasEntrySatisfying("startedAt", startedAt -> assertThat(startedAt).isNotNull());
+        assertThat(jdbc.queryForMap("select status, topic_id from study_sessions where id = ?::uuid", id(response)))
+                .containsEntry("status", "IN_PROGRESS").containsEntry("topic_id", topic);
+    }
+
+    @Test
+    void startingFromAnActivityAlsoRecordsItsTopic() throws Exception {
+        HttpResponse<String> response = ana.post("/api/sessions", "{\"activityId\":" + activity + "}");
+
+        assertThat(response.statusCode()).as(response.body()).isEqualTo(201);
+        assertThat(JsonPath.<Map<String, Object>>read(response.body(), "$"))
+                .containsEntry("topicSlug", TOPIC)
+                .containsEntry("activityId", (int) activity)
+                .containsEntry("plannedDurationMinutes", null);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"25 minutes 59 seconds, 25", "30 seconds, 0"})
+    void finishingRecordsTheEndAndTheWholeMinutesSinceTheStart(String elapsed, int minutes) throws Exception {
+        String id = start(ana);
+        jdbc.update("update study_sessions set started_at = now() - ?::interval where id = ?::uuid", elapsed, id);
+
+        HttpResponse<String> response = finish(ana, id);
+
+        assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
+        assertThat(JsonPath.<String>read(response.body(), "$.status")).isEqualTo("completed");
+        assertThat(JsonPath.<String>read(response.body(), "$.endedAt")).isNotNull();
+        assertThat(JsonPath.<Integer>read(response.body(), "$.actualDurationMinutes")).isEqualTo(minutes);
+        assertThat(jdbc.queryForMap("""
+                select status, actual_duration_minutes, ended_at > started_at as ended
+                from study_sessions where id = ?::uuid""", id))
+                .containsEntry("status", "COMPLETED")
+                .containsEntry("actual_duration_minutes", minutes)
+                .containsEntry("ended", true);
+    }
+
+    @Test
+    void aSecondSessionIsAConflictUntilTheFirstIsFinished() throws Exception {
+        String first = start(ana);
+
+        assertError(ana.post("/api/sessions", FROM_TOPIC), 409, "session_already_in_progress");
+        assertThat(sessionCount()).isEqualTo(1);
+
+        finish(ana, first);
+        assertThat(start(ana)).isNotEqualTo(first);
+    }
+
+    @Test
+    void simultaneousStartsCreateOnlyOneSession() throws Exception {
+        // Gets the CSRF token first; otherwise each thread would fetch its own and overwrite the others'.
+        ana.get("/api/auth/methods");
+
+        assertThat(simultaneously(8, () -> ana.post("/api/sessions", FROM_TOPIC).statusCode()))
+                .containsOnlyOnce(201).containsOnly(201, 409);
+        assertThat(sessionCount()).isEqualTo(1);
+    }
+
+    @Test
+    void simultaneousFinishesFinishOnlyOnce() throws Exception {
+        String id = start(ana);
+
+        assertThat(simultaneously(8, () -> finish(ana, id).statusCode()))
+                .containsOnlyOnce(200).containsOnly(200, 409);
+    }
+
+    @Test
+    void finishingAgainIsAConflictAndKeepsTheRecord() throws Exception {
+        String id = start(ana);
+        finish(ana, id);
+        Map<String, Object> saved = jdbc.queryForMap("select * from study_sessions where id = ?::uuid", id);
+
+        assertError(finish(ana, id), 409, "session_not_in_progress");
+        assertThat(jdbc.queryForMap("select * from study_sessions where id = ?::uuid", id)).isEqualTo(saved);
+    }
+
+    @Test
+    void sessionsBelongToEachUser() throws Exception {
+        ApiClient bia = TestUsers.signIn(context, port);
+        String anas = start(ana);
+
+        assertError(finish(bia, anas), 404, "not_found");
+        // Ana's session does not count against Bia's limit.
+        finish(bia, start(bia));
+        assertThat(finish(ana, anas).statusCode()).isEqualTo(200);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{}", "null", "", "{", "{\"topicSlug\":\"session-topic\",\"activityId\":1}",
+            "{\"activityId\":\"x\"}", "{\"topicSlug\":\"session-topic\",\"plannedDurationMinutes\":0}",
+            "{\"topicSlug\":\"session-topic\",\"plannedDurationMinutes\":1441}"})
+    void invalidBodyIsRejected(String body) throws Exception {
+        assertError(ana.post("/api/sessions", body), 400, "invalid_request");
+        assertThat(sessionCount()).isZero();
+    }
+
+    @Test
+    void unknownTopicActivityOrSessionIsRejected() throws Exception {
+        assertError(ana.post("/api/sessions", "{\"topicSlug\":\"no-such-topic\"}"), 400, "invalid_topic");
+        assertError(ana.post("/api/sessions", "{\"topicSlug\":\"\\u0000\"}"), 400, "invalid_topic");
+        assertError(ana.post("/api/sessions", "{\"activityId\":-1}"), 400, "invalid_activity");
+        assertError(finish(ana, UUID.randomUUID().toString()), 404, "not_found");
+        assertError(finish(ana, "not-a-uuid"), 400, "invalid_request");
+    }
+
+    @Test
+    void withoutASignedInUserNothingIsWritten() throws Exception {
+        assertThat(new ApiClient(port).post("/api/sessions", FROM_TOPIC).statusCode()).isEqualTo(401);
+        assertThat(sessionCount()).isZero();
+    }
+
+    @Test
+    void databaseRejectsASecondSessionInProgress() throws Exception {
+        start(ana);
+
+        assertThatThrownBy(() -> jdbc.update("""
+                insert into study_sessions (user_id, topic_id, status, started_at)
+                select user_id, topic_id, 'IN_PROGRESS', now() from study_sessions where topic_id = ?""", topic))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("study_sessions_one_in_progress_per_user_idx");
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "status = 'OTHER'                                     | study_sessions_status_check",
+            "status = 'COMPLETED'                                 | study_sessions_completed_check",
+            "ended_at = now()                                     | study_sessions_completed_check",
+            "status = 'COMPLETED', ended_at = now()               | study_sessions_completed_check",
+            "status = 'COMPLETED', actual_duration_minutes = 0, ended_at = started_at - interval '1 minute' | study_sessions_ended_at_check",
+            "status = 'COMPLETED', actual_duration_minutes = -1, ended_at = now() | study_sessions_actual_duration_minutes_check",
+            "planned_duration_minutes = 0                         | study_sessions_planned_duration_minutes_check"})
+    void databaseRejectsInconsistentSessions(String assignment, String constraint) throws Exception {
+        String id = start(ana);
+
+        assertThatThrownBy(() -> jdbc.update("update study_sessions set " + assignment + " where id = ?::uuid", id))
+                .isInstanceOf(DataIntegrityViolationException.class).hasMessageContaining(constraint);
+    }
+
+    private static String start(ApiClient client) throws Exception {
+        HttpResponse<String> response = client.post("/api/sessions", FROM_TOPIC);
+        assertThat(response.statusCode()).as(response.body()).isEqualTo(201);
+        return id(response);
+    }
+
+    private static HttpResponse<String> finish(ApiClient client, String id) throws Exception {
+        return client.post("/api/sessions/" + id + "/finish", "");
+    }
+
+    private static String id(HttpResponse<String> response) {
+        return JsonPath.read(response.body(), "$.id");
+    }
+
+    private static void assertError(HttpResponse<String> response, int status, String code) {
+        assertThat(response.statusCode()).as(response.body()).isEqualTo(status);
+        assertThat(response.body()).isEqualTo("{\"error\":\"" + code + "\"}");
+    }
+
+    private int sessionCount() {
+        return jdbc.queryForObject("select count(*) from study_sessions where topic_id = ?", Integer.class, topic);
+    }
+
+    private static List<Integer> simultaneously(int times, Callable<Integer> request)
+            throws Exception {
+        CountDownLatch ready = new CountDownLatch(times);
+        List<Integer> results = new ArrayList<>();
+        try (ExecutorService threads = Executors.newFixedThreadPool(times)) {
+            List<Future<Integer>> pending = new ArrayList<>();
+            for (int i = 0; i < times; i++) {
+                pending.add(threads.submit(() -> {
+                    ready.countDown();
+                    ready.await();
+                    return request.call();
+                }));
+            }
+            for (Future<Integer> result : pending) {
+                results.add(result.get());
+            }
+        }
+        return results;
+    }
+
+    private long insert(String sql, Object... args) {
+        return jdbc.queryForObject(sql + " returning id", Long.class, args);
+    }
+}

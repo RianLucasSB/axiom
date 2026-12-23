@@ -1,0 +1,78 @@
+package com.axiom.execution;
+
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+
+/** Study Sessions of the current user. Someone else's session gets the same 404 as one that does not exist. */
+@RestController
+@RequestMapping("/api/sessions")
+class StudySessionController {
+
+    private static final int MAX_PLANNED_MINUTES = 24 * 60;
+
+    private final StudySessionRepository sessions;
+    private final ActivityCatalog catalog;
+
+    StudySessionController(StudySessionRepository sessions, ActivityCatalog catalog) {
+        this.sessions = sessions;
+        this.catalog = catalog;
+    }
+
+    /** Starts from a Topic or from an Activity, which already determines the Topic: exactly one of the two. */
+    @PostMapping
+    ResponseEntity<Object> start(@RequestBody StartRequest body) {
+        Integer planned = body.plannedDurationMinutes();
+        if ((body.topicSlug() == null) == (body.activityId() == null)
+                || planned != null && (planned < 1 || planned > MAX_PLANNED_MINUTES)) {
+            return error(HttpStatus.BAD_REQUEST, "invalid_request");
+        }
+        boolean fromActivity = body.activityId() != null;
+        Optional<Long> topicId = fromActivity
+                ? catalog.findTopicIdByActivity(body.activityId()) : findTopicId(body.topicSlug());
+        if (topicId.isEmpty()) {
+            return error(HttpStatus.BAD_REQUEST, fromActivity ? "invalid_activity" : "invalid_topic");
+        }
+        return sessions.start(topicId.get(), body.activityId(), planned)
+                .map(session -> ResponseEntity.status(HttpStatus.CREATED).body((Object) session))
+                .orElseGet(() -> error(HttpStatus.CONFLICT, "session_already_in_progress"));
+    }
+
+    @PostMapping("/{id}/finish")
+    ResponseEntity<Object> finish(@PathVariable UUID id) {
+        return sessions.finish(id)
+                .map(session -> ResponseEntity.ok((Object) session))
+                .orElseGet(() -> sessions.exists(id)
+                        ? error(HttpStatus.CONFLICT, "session_not_in_progress")
+                        : error(HttpStatus.NOT_FOUND, "not_found"));
+    }
+
+    /** Malformed JSON or an id that is not a UUID. */
+    @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
+    ResponseEntity<Object> unreadable() {
+        return error(HttpStatus.BAD_REQUEST, "invalid_request");
+    }
+
+    private Optional<Long> findTopicId(String slug) {
+        // The null character is not valid text for Postgres.
+        return slug.indexOf('\0') >= 0 ? Optional.empty() : catalog.findTopicId(slug);
+    }
+
+    private static ResponseEntity<Object> error(HttpStatus status, String code) {
+        return ResponseEntity.status(status).body(Map.of("error", code));
+    }
+
+    record StartRequest(String topicSlug, Long activityId, Integer plannedDurationMinutes) {
+    }
+}
