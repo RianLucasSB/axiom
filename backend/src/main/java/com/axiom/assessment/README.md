@@ -10,9 +10,19 @@ O Mastery State nunca é escrito diretamente. Quem chama registra uma Evidence, 
 |---|---|
 | `POST /api/skills/{slug}/diagnostic` | `{"answer"}` → grava uma Evidence `DIAGNOSTIC` e responde 201 com o Mastery resultante; 400 `invalid_request`; 404 `not_found` |
 | `POST /api/diagnostic/preview` | `{"answers":{"<slug da Skill>":"<answer>"}}` → 200 com `[{"skill","state"}]`, na ordem recebida: o Mastery que essas respostas dariam. Não grava nada. 400 `invalid_request` (inclusive sem respostas) ou `invalid_skill` |
+| `POST /api/diagnostic` | confirma o Diagnostic: mesmo corpo e mesmos erros do preview. Grava uma Evidence `DIAGNOSTIC` por Skill, todas ou nenhuma, e responde 200 com o Mastery das Skills respondidas, na ordem do currículo |
 | `GET /api/skills/mastery` | o Mastery de todas as Skills do currículo, na ordem dele |
 
 Mastery: `{"skill","state","lastEvidenceId","updatedAt"}`. `state` é `not_started`, `learning`, `needs_reinforcement` ou `mastered`. Sem Evidence, é `not_started` e os dois últimos campos são nulos. Nenhum endpoint aceita `state`.
+
+### Confirmação do Diagnostic
+
+`POST /api/diagnostic` grava só a resposta que difere do último Diagnostic do usuário naquela Skill. Daí:
+
+- **Primeira vez**: uma Evidence por Skill respondida.
+- **Requisição repetida** (duplo clique, nova tentativa, várias ao mesmo tempo): a primeira grava e as outras não gravam nada. Todas respondem 200 com o mesmo Mastery.
+- **Usuário que já tem Evidence**: não é erro, porque o Diagnostic pode ser refeito. As respostas alteradas viram Evidence nova e recalculam o Mastery; as iguais são ignoradas, inclusive as gravadas antes por `POST /api/skills/{slug}/diagnostic`. Refazer sem mudar nada não deixa registro.
+- **Skills fora do corpo** não mudam. O endpoint não exige todas; quem exige é a tela do onboarding.
 
 ## Regras da projeção (`MasteryRules`)
 
@@ -34,4 +44,5 @@ Mastery: `{"skill","state","lastEvidenceId","updatedAt"}`. `state` é `not_start
 | Coluna `evidence.diagnostic_answer` (`V10__evidence_diagnostic_answer.sql`), obrigatória em `DIAGNOSTIC` e proibida nos outros tipos | A regra depende da resposta, e `summary` é texto para pessoas. |
 | `MasteryProjection` é a única classe que escreve `evidence` e `user_skill_mastery` | Evidence gravada por fora não recalcularia o estado. O `MasteryWriteArchitectureTest` verifica isso. |
 | Um lock por usuário durante o registro | Sem ele, dois registros simultâneos não se enxergam, e o estado final poderia ser o da Evidence mais antiga. |
-| Repetir a mesma resposta cria outra Evidence | O histórico registra cada resposta. |
+| Repetir a mesma resposta em `POST /api/skills/{slug}/diagnostic` cria outra Evidence | O histórico registra cada resposta. |
+| Na confirmação em lote, a resposta igual à última é ignorada | Torna o duplo clique inofensivo sem guardar chave de idempotência. A comparação é feita dentro do lock do usuário, então vale também para requisições simultâneas. |
