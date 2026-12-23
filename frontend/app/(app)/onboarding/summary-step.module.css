@@ -1,0 +1,51 @@
+.group {
+  display: grid;
+  gap: 12px;
+}
+
+.group h2 {
+  margin: 8px 0 0;
+  font-size: 1.25rem;
+}
+
+.group h3 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.skills {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* `relative` posiciona o tooltip dos pré-requisitos. */
+.skill {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.skill label {
+  flex: 1 1 240px;
+  overflow-wrap: anywhere;
+}
+
+.skill select {
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: inherit;
+  font: inherit;
+}
+
+.muted {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
