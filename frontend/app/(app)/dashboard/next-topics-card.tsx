@@ -11,7 +11,12 @@ type State =
   | { kind: "loaded"; topics: NextTopic[] }
   | { kind: "error" };
 
-export function NextTopicsCard() {
+type Props = {
+  /** Trocar o valor busca as sugestões de novo, mantendo as atuais na tela até a resposta. */
+  version?: number;
+};
+
+export function NextTopicsCard({ version }: Props) {
   const [state, setState] = useState<State>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
 
@@ -28,7 +33,7 @@ export function NextTopicsCard() {
       },
     );
     return () => controller.abort();
-  }, [attempt]);
+  }, [attempt, version]);
 
   function retry() {
     setState({ kind: "loading" });
