@@ -130,6 +130,14 @@ describe("leitura", () => {
 });
 
 describe("progresso", () => {
+  const saves = () => fetchMock.mock.calls.filter(([, init]) => init?.method === "PUT");
+  /** Só a gravação recebe a resposta: a busca das Activities pode chegar antes ou depois dela. */
+  const answerSave = (body: object, status?: number) =>
+    fetchMock.mockImplementation(async (path, init) => {
+      if (init?.method === "PUT") return json(body, status);
+      return json(String(path).endsWith("/activities") ? activities : topic);
+    });
+
   it("marca como iniciado, conclui e reabre com o que a API devolve", async () => {
     render(<TopicDetail slug="neural-networks" />);
     await screen.findByText("Redes neurais");
@@ -139,11 +147,12 @@ describe("progresso", () => {
       { click: "Marcar como concluído", status: "done", completedAt: "2026-12-21T15:00:00Z", label: "Concluído" },
       { click: "Reabrir Topic", status: "in_progress", completedAt: null, label: "Em andamento" },
     ];
-    for (const { click, status, completedAt, label } of steps) {
-      fetchMock.mockResolvedValueOnce(json({ status, startedAt, completedAt }));
+    for (const [index, { click, status, completedAt, label }] of steps.entries()) {
+      answerSave({ status, startedAt, completedAt });
       fireEvent.click(button(click));
       await waitFor(() => expect(screen.getByRole("status").textContent).toContain(label));
-      const [path, init] = fetchMock.mock.lastCall!;
+      expect(saves()).toHaveLength(index + 1);
+      const [path, init] = saves()[index];
       expect(path).toBe("/api/topics/neural-networks/progress");
       expect(init).toMatchObject({ method: "PUT", body: JSON.stringify({ status }) });
     }
@@ -157,7 +166,7 @@ describe("progresso", () => {
   ])("HTTP %i ao salvar mantém o status e avisa", async (status, message) => {
     render(<TopicDetail slug="neural-networks" />);
     await screen.findByText("Redes neurais");
-    fetchMock.mockResolvedValueOnce(json({}, status));
+    answerSave({}, status);
     fireEvent.click(button("Marcar como concluído"));
     expect((await screen.findByRole("alert")).textContent).toContain(message);
     expect(screen.getByRole("status").textContent).toBe("Não iniciado");
