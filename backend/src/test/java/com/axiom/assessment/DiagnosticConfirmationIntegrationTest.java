@@ -32,7 +32,7 @@ import com.axiom.TestcontainersConfiguration;
 import com.axiom.identity.ApiClient;
 import com.axiom.identity.TestUsers;
 
-/** {@code POST /api/diagnostic}, the end of the onboarding, through HTTP and a real Postgres. */
+/** {@code /api/diagnostic}: the end of the onboarding, and redoing the Diagnostic later, through HTTP and a real Postgres. */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 @Import(TestcontainersConfiguration.class)
 class DiagnosticConfirmationIntegrationTest {
@@ -172,6 +172,37 @@ class DiagnosticConfirmationIntegrationTest {
     }
 
     @Test
+    void redoingStartsFromTheLatestAnswersAndKeepsTheOldEvidence() throws Exception {
+        assertThat(ana.get(CONFIRM).body()).isEqualTo("{\"answers\":{}}");
+        ana.post(CONFIRM, body(ANSWERS));
+        List<Map<String, Object>> before = storedEvidence();
+        String added = prefix + "-new";
+        jdbc.update("insert into skills (learning_track_id, slug, title, sort_order) values (?, ?, 'S', 9)", track, added);
+
+        Map<String, String> answers = latestAnswers(ana);
+        assertThat(answers).containsExactlyInAnyOrderEntriesOf(Map.of(slug(0), "never_seen",
+                slug(1), "seen_not_mastered", slug(2), "partially_mastered", slug(3), "well_mastered"));
+
+        // Only the changed and the new Skill are sent; the others are left as they are.
+        HttpResponse<String> redone = ana.post(CONFIRM, "{\"answers\":{\"" + slug(0) + "\":\"well_mastered\",\"" + added
+                + "\":\"partially_mastered\"}}");
+
+        assertThat(JsonPath.<List<String>>read(redone.body(), "$[*].state"))
+                .containsExactly("learning", "needs_reinforcement");
+        assertThat(latestAnswers(ana)).hasSize(5).containsEntry(slug(0), "well_mastered")
+                .containsEntry(slug(1), "seen_not_mastered").containsEntry(added, "partially_mastered");
+        assertThat(storedEvidence()).hasSize(6).startsWith(before.toArray(Map[]::new));
+    }
+
+    @Test
+    void theLatestAnswersAreOnlyTheUsersOwn() throws Exception {
+        ana.post(CONFIRM, body(ANSWERS));
+
+        assertThat(latestAnswers(TestUsers.signIn(context, port))).isEmpty();
+        assertThat(new ApiClient(port).get(CONFIRM).statusCode()).isEqualTo(401);
+    }
+
+    @Test
     void eachUserConfirmsTheirOwn() throws Exception {
         ApiClient bia = TestUsers.signIn(context, port);
         ana.post(CONFIRM, body(ANSWERS));
@@ -225,6 +256,17 @@ class DiagnosticConfirmationIntegrationTest {
                 join skills s on s.id = e.skill_id
                 left join user_skill_mastery m on m.user_id = e.user_id and m.skill_id = e.skill_id
                 where s.learning_track_id = ? order by e.recorded_at""", track);
+    }
+
+    /** Only the columns of the table, oldest first. */
+    private List<Map<String, Object>> storedEvidence() {
+        return jdbc.queryForList("""
+                select e.* from evidence e join skills s on s.id = e.skill_id
+                where s.learning_track_id = ? order by e.recorded_at""", track);
+    }
+
+    private static Map<String, String> latestAnswers(ApiClient client) throws Exception {
+        return JsonPath.read(client.get(CONFIRM).body(), "$.answers");
     }
 
     private long masteryRows() {

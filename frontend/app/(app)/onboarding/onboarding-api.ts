@@ -17,6 +17,21 @@ export async function previewMastery(
 }
 
 /**
+ * A última resposta do usuário em cada Skill; Skill nunca respondida não tem chave. Lança em
+ * qualquer falha.
+ */
+export async function fetchLatestAnswers(signal?: AbortSignal): Promise<DiagnosticAnswers> {
+  const path = "/api/diagnostic";
+  const response = await fetch(path, { cache: "no-store", signal });
+  if (!response.ok) {
+    // Sem ler o corpo, o navegador mantém a requisição aberta mesmo depois da resposta.
+    await response.text();
+    throw new Error(`${path} respondeu HTTP ${response.status}`);
+  }
+  return ((await response.json()) as { answers: DiagnosticAnswers }).answers;
+}
+
+/**
  * Grava uma Evidence por Skill, todas ou nenhuma. Lança em qualquer falha. Repetir é seguro: o
  * backend ignora a resposta igual à última já gravada.
  */
