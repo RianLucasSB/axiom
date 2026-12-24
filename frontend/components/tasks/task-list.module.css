@@ -35,6 +35,11 @@
   font-size: 0.875rem;
 }
 
+/* Uma ação que abre um formulário ocupa a linha inteira. */
+.action:has(form) {
+  grid-column: 1 / -1;
+}
+
 .message {
   grid-column: 1 / -1;
   margin: 0;
