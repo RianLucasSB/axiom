@@ -14,6 +14,15 @@ export function addDays(day: string, amount: number): string {
   return toDay(date);
 }
 
+/**
+ * Os dias, de segunda a domingo, da semana que contém o dado. São menos de sete só na última
+ * semana de 9999, onde acabam as datas aceitas.
+ */
+export function weekOf(day: string): string[] {
+  const sinceMonday = (new Date(day).getUTCDay() + 6) % 7;
+  return Array.from({ length: 7 }, (_, index) => addDays(day, index - sinceMonday)).filter(isDay);
+}
+
 /** O dia de hoje no fuso IANA dado, que pode não ser o do navegador nem UTC. */
 export function todayIn(timeZone: string, now: Date = new Date()): string {
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -30,6 +39,14 @@ export function todayIn(timeZone: string, now: Date = new Date()): string {
 export function formatDay(day: string): string {
   return new Intl.DateTimeFormat("pt-BR", { dateStyle: "full", timeZone: "UTC" }).format(
     new Date(day),
+  );
+}
+
+/** Ex.: "21 – 27 de dezembro de 2026". Recebe os dias de `weekOf`. */
+export function formatWeek(days: string[]): string {
+  return new Intl.DateTimeFormat("pt-BR", { dateStyle: "long", timeZone: "UTC" }).formatRange(
+    new Date(days[0]),
+    new Date(days[days.length - 1]),
   );
 }
 
