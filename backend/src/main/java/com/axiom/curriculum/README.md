@@ -73,7 +73,7 @@ Marcar um recurso não muda o progresso do Topic, o status da Activity gerada de
 **Exclusão**: a chave para `learning_resources` não age no `delete`, como as demais.
 
 - Excluir o **Topic** falha com 409 se algum usuário tem status em um recurso dele. Com `cascade`, os status sumiriam sem aviso, porque a exclusão do Topic apaga os recursos.
-- Excluir só o **recurso** (AXI-28) deve apagar antes, na mesma transação e por `UserScopedJdbc`, o status do usuário da sessão. Se outro usuário também tem status nele, a chave recusa e tudo é desfeito: um usuário não apaga dados de outro.
+- Excluir só o **recurso** apaga antes, na mesma transação, o status de todos os usuários nele. Ver [Excluir só um recurso](#excluir-só-um-recurso).
 
 ## Edição manual
 
@@ -98,6 +98,23 @@ Quem decide se um item está em uso são as chaves estrangeiras, não consultas 
 Skill com Modules ou com Evidence, e Module com Topics, também respondem 409.
 
 **Para uma tabela nova que aponte para o currículo ou para `activities`**: não use `on delete cascade` nem `set null` nessa chave, porque a exclusão apagaria ou soltaria dados do usuário em vez de falhar. O `CurriculumEditIntegrationTest` verifica isso.
+
+### Excluir só um recurso
+
+`TopicContentController` → `TopicContentEditor`, que também cria e edita objetivos e recursos. `DELETE /api/resources/{id}` faz tudo em uma transação:
+
+| Dado | O que acontece | Motivo |
+|---|---|---|
+| Status do recurso, de **todos** os usuários | é apagado | Sem o recurso, ele não significa nada, e o recurso é o mesmo para todos. Se o status de outro usuário barrasse a exclusão, ninguém conseguiria removê-lo pela aplicação. |
+| Activity gerada dele, sem histórico | é apagada | É derivada do recurso. |
+| Activity gerada dele, com histórico de **qualquer** usuário | fica, com `learning_resource_id` nulo e o mesmo id; status, Tasks, Study Sessions e edições não mudam | O estudo aconteceu. Responder 409 travaria o recurso para sempre, porque não há como apagar esses dados pela aplicação. |
+| Linha de uma tabela que este código não conhece | 409 `in_use`, e nada é apagado | Dado novo não some sem que alguém decida. |
+
+- **Histórico** é um status `IN_PROGRESS` ou `DONE`, uma Task, uma Study Session ou uma edição da Activity. Um status que voltou a `NOT_STARTED` e uma Activity que o usuário removeu equivalem a não ter linha, e não contam.
+- **O custo de manter a Activity**: ela continua visível para todos os usuários (cada um pode removê-la para si), não acompanha mais o currículo e impede a exclusão do Topic. Se o recurso voltar por uma reimportação, ganha uma Activity nova, ao lado dela.
+- **Exceção à regra do `@SharedData`**: `TopicContentEditor` apaga linhas de outros usuários, o que o `UserScopedJdbc` não permite. É restrita a esta exclusão e não devolve dado de ninguém.
+- **Criar ou editar um recurso `PRIMARY`** não mexe nas Activities na hora: elas são geradas quando a [aplicação sobe](../execution/README.md#decisão-activities-mínimas-geradas-dos-recursos-primários).
+- **Reimportação**: um objetivo ou recurso criado aqui pode ser assumido por um item novo dos YAMLs que case com ele, pelas regras do [importador](#importador).
 
 ## Leitura
 

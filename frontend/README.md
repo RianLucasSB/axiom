@@ -71,7 +71,8 @@ app/
                       pré-requisitos pendentes. add-item.tsx cria itens em cada nível;
                       quem muda o currículo atualiza a árvore pelo RefreshTreeContext
     topics/[slug]/    Topic Detail: uma seção por arquivo, compostas em topic-detail.tsx.
-                      topic-edit-form.tsx é o modo edição, aberto pelo cabeçalho
+                      topic-edit-form.tsx é o modo edição, aberto pelo cabeçalho;
+                      objective-form.tsx e resource-form.tsx editam as listas
     session/          leva à Study Session em andamento ou pausada. start-session.tsx é o botão
                       que inicia uma, com duração planejada opcional, ou abre a ativa,
                       usado no Topic Detail

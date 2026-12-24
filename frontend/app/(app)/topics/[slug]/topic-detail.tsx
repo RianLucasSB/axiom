@@ -24,6 +24,7 @@ export function TopicDetail({ slug }: { slug: string }) {
   const [state, setState] = useState<State>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [starting, setStarting] = useState(false);
+  const [removedResources, setRemovedResources] = useState(0);
   const loading = useRef<AbortController | null>(null);
   const resourceSaves = useRef(0);
 
@@ -74,6 +75,12 @@ export function TopicDetail({ slug }: { slug: string }) {
     }));
   }
 
+  /** Busca de novo: descarta uma leitura em curso, que pode ser anterior à edição. */
+  function contentEdited(change: (topic: Topic) => Partial<Topic>) {
+    updateTopic(change);
+    setAttempt((current) => current + 1);
+  }
+
   if (state.kind === "loading") return <p>Carregando Topic…</p>;
   if (state.kind === "not_found") return <TopicNotFound />;
   if (state.kind === "error") {
@@ -120,11 +127,35 @@ export function TopicDetail({ slug }: { slug: string }) {
           updateTopic(() => ({ progress }));
         }}
       />
-      <TopicObjectives objectives={topic.learningObjectives} />
-      <TopicResources resources={topic.learningResources} onStatusSaved={resourceSaved} />
+      <TopicObjectives
+        slug={topic.slug}
+        objectives={topic.learningObjectives}
+        onEdited={(change) =>
+          contentEdited(({ learningObjectives }) => ({
+            learningObjectives: change(learningObjectives),
+          }))
+        }
+      />
+      <TopicResources
+        slug={topic.slug}
+        resources={topic.learningResources}
+        onStatusSaved={resourceSaved}
+        onEdited={(change) =>
+          contentEdited(({ learningResources }) => ({
+            learningResources: change(learningResources),
+          }))
+        }
+        onRemoved={(id) => {
+          contentEdited(({ learningResources }) => ({
+            learningResources: learningResources.filter((resource) => resource.id !== id),
+          }));
+          setRemovedResources((current) => current + 1);
+        }}
+      />
       {/* O progresso do Topic é derivado no servidor: busca de novo, sem sair da tela. */}
       <TopicActivities
         slug={topic.slug}
+        removedResources={removedResources}
         onStatusSaved={() => setAttempt((current) => current + 1)}
       />
       <StartSession
