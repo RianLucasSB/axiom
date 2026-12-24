@@ -117,7 +117,15 @@ export function TopicDetail({ slug }: { slug: string }) {
           setAttempt((current) => current + 1);
         }}
       />
-      <TopicPrerequisites prerequisites={topic.prerequisites} />
+      <TopicPrerequisites
+        slug={topic.slug}
+        prerequisites={topic.prerequisites}
+        onChange={(change) => {
+          updateTopic(({ prerequisites }) => ({ prerequisites: change(prerequisites) }));
+          // Busca de novo: descarta uma leitura em curso, que pode ser anterior à mudança.
+          setAttempt((current) => current + 1);
+        }}
+      />
       <TopicProgressSection
         slug={topic.slug}
         progress={topic.progress}

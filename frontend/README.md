@@ -77,6 +77,7 @@ app/
     topics/[slug]/    Topic Detail: uma seção por arquivo, compostas em topic-detail.tsx.
                       topic-edit-form.tsx é o modo edição, aberto pelo cabeçalho;
                       objective-form.tsx e resource-form.tsx editam as listas
+                      topic-prerequisites.tsx adiciona e remove pré-requisitos
     session/          leva à Study Session em andamento ou pausada. start-session.tsx é o botão
                       que inicia uma, com duração planejada opcional, ou abre a ativa,
                       usado no Topic Detail e no plano de hoje do Dashboard
