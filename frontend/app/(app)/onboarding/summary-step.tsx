@@ -1,4 +1,3 @@
-import { useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import { MasteryBadge, type MasteryState } from "@/components/mastery";
 import {
@@ -9,12 +8,18 @@ import {
 import styles from "../goals/goals.module.css";
 import type { LearningTrack, Prerequisite, Skill } from "../roadmap/curriculum-api";
 import { PendingPrerequisites } from "../roadmap/pending-prerequisites";
-import { confirmDiagnostic, previewMastery } from "./onboarding-api";
+import { previewMastery } from "./onboarding-api";
 import summaryStyles from "./summary-step.module.css";
 
 type Preview = { answers: DiagnosticAnswers; states: Map<string, MasteryState> };
 
 type Props = {
+  intro: string;
+  confirmLabel: string;
+  /** Se há algo para gravar. */
+  canConfirm?: boolean;
+  /** Grava e leva à próxima página. Se lançar, o resumo continua na tela e permite repetir. */
+  onConfirm: () => Promise<void>;
   /** O currículo que foi respondido no passo anterior. */
   tracks: LearningTrack[];
   answers: DiagnosticAnswers;
@@ -23,18 +28,26 @@ type Props = {
 };
 
 /**
- * Passos 4 e 5: o Mastery State inicial que as respostas dão, com a opção de revisá-las, e a
- * confirmação. O estado vem do backend, que não grava nada até ela. Depois de confirmar, o
- * app-shell relê /api/me ao abrir o Dashboard, e o onboarding deixa de ser exigido.
+ * O Mastery State que as respostas dão, com a opção de revisá-las, e a confirmação: os passos 4 e
+ * 5 do onboarding, e o fim de refazer o Diagnostic. O estado vem do backend, que não grava nada
+ * até a confirmação.
  */
-export function SummaryStep({ tracks, answers, onAnswersChange, onBack }: Props) {
+export function SummaryStep({
+  intro,
+  confirmLabel,
+  canConfirm = true,
+  onConfirm,
+  tracks,
+  answers,
+  onAnswersChange,
+  onBack,
+}: Props) {
   const [preview, setPreview] = useState<Preview | null>(null);
   /** As respostas cuja prévia falhou; outra resposta já é outra tentativa. */
   const [failed, setFailed] = useState<DiagnosticAnswers | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [confirming, setConfirming] = useState(false);
   const [confirmFailed, setConfirmFailed] = useState(false);
-  const router = useRouter();
 
   useEffect(() => {
     // Uma resposta trocada durante a requisição torna o resultado dela obsoleto.
@@ -65,14 +78,12 @@ export function SummaryStep({ tracks, answers, onAnswersChange, onBack }: Props)
     setConfirming(true);
     setConfirmFailed(false);
     try {
-      await confirmDiagnostic(answers);
+      // Se der certo, continua desabilitado até a página trocar.
+      await onConfirm();
     } catch {
       setConfirmFailed(true);
       setConfirming(false);
-      return;
     }
-    // Continua desabilitado até a página trocar. `replace`: voltar não reabre o onboarding.
-    router.replace("/dashboard");
   }
 
   const groups = [
@@ -84,15 +95,12 @@ export function SummaryStep({ tracks, answers, onAnswersChange, onBack }: Props)
     <div className={styles.goals}>
       <div>
         <h1>Resumo</h1>
-        <p>
-          Este é o Mastery State inicial que suas respostas dão a cada Skill. Se algo não parece
-          certo, troque a resposta aqui mesmo. Nada é gravado até você confirmar.
-        </p>
+        <p>{intro}</p>
       </div>
       {hasFailed && (
         <>
           <p role="alert" className="form-error">
-            Não foi possível calcular o Mastery inicial. Suas respostas continuam aqui.
+            Não foi possível calcular o Mastery. Suas respostas continuam aqui.
           </p>
           <div>
             <button type="button" className="button" onClick={retry}>
@@ -122,7 +130,13 @@ export function SummaryStep({ tracks, answers, onAnswersChange, onBack }: Props)
                         skill={skill}
                         answer={answer}
                         state={upToDate ? preview.states.get(skill.slug) : undefined}
-                        fallback={hasFailed ? "Mastery indisponível" : "Calculando…"}
+                        fallback={
+                          !answer
+                            ? "Não respondida"
+                            : hasFailed
+                              ? "Mastery indisponível"
+                              : "Calculando…"
+                        }
                         disabled={confirming}
                         onAnswer={(value) => onAnswersChange({ ...answers, [skill.slug]: value })}
                       />
@@ -147,10 +161,10 @@ export function SummaryStep({ tracks, answers, onAnswersChange, onBack }: Props)
         <button
           type="button"
           className="button"
-          disabled={confirming || preview?.answers !== answers}
+          disabled={!canConfirm || confirming || preview?.answers !== answers}
           onClick={handleConfirm}
         >
-          {confirming ? "Confirmando…" : "Confirmar e ir ao Dashboard"}
+          {confirming ? "Confirmando…" : confirmLabel}
         </button>
       </div>
     </div>
