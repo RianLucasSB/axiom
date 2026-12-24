@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.axiom.curriculum.CurriculumEditor.Dependent;
+import com.axiom.curriculum.CurriculumEditor.Direction;
 import com.axiom.curriculum.CurriculumEditor.TopicIsPrerequisiteException;
 
 /** Manual changes to the curriculum, which is shared: in V1 any user with a session can make them. */
@@ -82,6 +83,11 @@ class CurriculumEditController {
         return updated(editor.updateModule(slug, title(body.title())));
     }
 
+    @PostMapping("/api/modules/{slug}/move")
+    ResponseEntity<Object> moveModule(@PathVariable String slug, @RequestBody MoveRequest body) {
+        return updated(editor.moveModule(slug, direction(body.direction())));
+    }
+
     @DeleteMapping("/api/modules/{slug}")
     ResponseEntity<Object> deleteModule(@PathVariable String slug) {
         return deleted(editor.deleteModule(slug));
@@ -97,6 +103,11 @@ class CurriculumEditController {
     ResponseEntity<Object> updateTopic(@PathVariable String slug, @RequestBody TopicRequest body) {
         return updated(editor.updateTopic(slug, title(body.title()), difficulty(body.difficulty()),
                 hours(body.estimatedHours())));
+    }
+
+    @PostMapping("/api/topics/{slug}/move")
+    ResponseEntity<Object> moveTopic(@PathVariable String slug, @RequestBody MoveRequest body) {
+        return updated(editor.moveTopic(slug, direction(body.direction())));
     }
 
     @DeleteMapping("/api/topics/{slug}")
@@ -205,6 +216,15 @@ class CurriculumEditController {
         throw new InvalidRequestException("invalid_request");
     }
 
+    private static Direction direction(String name) {
+        for (Direction direction : Direction.values()) {
+            if (direction.name().equals(name)) {
+                return direction;
+            }
+        }
+        throw new InvalidRequestException("invalid_request");
+    }
+
     /** Whole hours only. The maximum keeps the duration in minutes of the generated Activities within an integer. */
     private static int hours(BigDecimal hours) {
         if (hours == null || hours.signum() <= 0 || hours.compareTo(BigDecimal.valueOf(MAX_ESTIMATED_HOURS)) > 0
@@ -225,6 +245,10 @@ class CurriculumEditController {
      * {@code estimatedHours} a BigDecimal because it would cut the decimals off for an integer.
      */
     record TopicRequest(String moduleSlug, String slug, String title, String difficulty, BigDecimal estimatedHours) {
+    }
+
+    /** {@code direction} is a String for the same reason as {@code difficulty} above. */
+    record MoveRequest(String direction) {
     }
 
     @JsonInclude(JsonInclude.Include.NON_NULL)

@@ -146,8 +146,11 @@ Erros: 400 `invalid_request` ou `invalid_activity` (Activity inexistente); 404 `
 | `POST /api/topics` | `{"moduleSlug","slug","title","difficulty","estimatedHours"}` |
 | `PUT /api/skills/{slug}`, `/api/modules/{slug}`, `/api/topics/{slug}` | os mesmos campos, sem o pai e o `slug`, que não mudam e são ignorados se vierem |
 | `DELETE` nos mesmos caminhos do `PUT` | — |
+| `POST /api/modules/{slug}/move`, `/api/topics/{slug}/move` | `{"direction"}`: `UP` ou `DOWN` |
 
 `POST` responde 201 e `PUT` 200, com o item; `DELETE`, 204. O item novo entra no fim do pai. `description` é opcional, e o `PUT` a apaga se ela não vier. `difficulty` é `FOUNDATIONAL`, `INTERMEDIATE` ou `ADVANCED`; `estimatedHours` é um inteiro de 1 a 1000.
+
+`move` troca o item de lugar com o vizinho, dentro do mesmo pai, e responde 200 com o item. Na ponta, nada muda e a resposta também é 200.
 
 | Erro | Quando |
 |---|---|
@@ -256,7 +259,7 @@ O diretório padrão é `../curriculum`; use `--curriculum-dir=<caminho>` para o
 - **Tudo ou nada**: qualquer problema nos arquivos (pré-requisito inexistente, ciclo, tópico fora de um módulo...) encerra o comando com código diferente de zero, lista todos os problemas encontrados naquela etapa da validação e não altera o banco.
 - **Idempotente**: rodar de novo só atualiza o que mudou, mantendo os ids.
 - **Nunca exclui**: o que saiu dos YAMLs continua no banco e aparece no relatório como `missing`. A exclusão, se for o caso, é manual.
-- **Sobrescreve edições manuais**: nas linhas que estão nos YAMLs, valem os YAMLs. Um item deles que foi excluído pela API volta. Itens criados só pela API não são tocados.
+- **Sobrescreve edições manuais**: nas linhas que estão nos YAMLs, valem os YAMLs, inclusive na ordem de Modules e Topics. Um item deles que foi excluído pela API volta. Itens criados só pela API não são tocados.
 
 Um comando novo é um bean que implementa `com.axiom.admin.AdminCommand`, no módulo a que pertence.
 
@@ -300,6 +303,7 @@ Os testes que sobem o contexto Spring usam `TestcontainersConfiguration`: um Pos
 | `curriculum.CurriculumImportIntegrationTest` | importa os YAMLs reais duas vezes sem mudar nada na segunda; atualizações mantêm os ids; o que saiu do YAML fica no banco e no relatório |
 | `curriculum.CurriculumReadIntegrationTest` | árvore igual aos YAMLs reais e na ordem deles; detalhe do Topic; progresso gravado e lido de volta, isolado por usuário; 404 e 401, via HTTP |
 | `curriculum.CurriculumEditIntegrationTest` | criação, edição e exclusão de Skill, Module e Topic via HTTP; slug duplicado e exclusão de item em uso respondem 409, inclusive para tabelas desconhecidas, sem apagar nada |
+| `curriculum.CurriculumMoveIntegrationTest` | subir e descer Modules e Topics via HTTP; pontas, ordem com empates e lacunas, requisições simultâneas, erros, e que só a ordem é escrita (Mastery, Evidence e progresso intactos) |
 | `admin.AdminCommandRunnerTest` | só o comando pedido roda; comando desconhecido falha |
 | `curriculum.TopicProgressIntegrationTest` | transições de status e timestamps, erros, isolamento por usuário, e que mudar o progresso não escreve em nenhuma outra tabela (Mastery/Evidence) |
 | `curriculum.ResourceStatusIntegrationTest` | status de recurso: gravação e leitura no detalhe do Topic, erros, isolamento por usuário, exclusão, e que nenhuma outra tabela é escrita |

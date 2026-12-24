@@ -67,7 +67,8 @@ app/
                       fuso do usuário
     roadmap/          árvore Learning Track → Skill → Module → Topic, com aviso de
                       pré-requisitos pendentes. add-item.tsx cria itens em cada nível;
-                      quem muda o currículo atualiza a árvore pelo RefreshTreeContext
+                      move-buttons.tsx sobe e desce Modules e Topics.
+                      Quem muda o currículo atualiza a árvore pelo RefreshTreeContext
     topics/[slug]/    Topic Detail: uma seção por arquivo, compostas em topic-detail.tsx
     session/          leva à Study Session em andamento ou pausada. start-session.tsx é o botão
                       que inicia uma, ou abre a ativa, usado no Topic Detail

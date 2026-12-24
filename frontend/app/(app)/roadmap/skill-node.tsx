@@ -14,8 +14,13 @@ export function SkillNode({ skill }: { skill: Skill }) {
       <div className={styles.children}>
         {skill.description && <p className={styles.muted}>{skill.description}</p>}
         {skill.modules.length === 0 && <p className={styles.muted}>Nenhum Module nesta Skill.</p>}
-        {skill.modules.map((module) => (
-          <ModuleNode key={module.id} module={module} />
+        {skill.modules.map((module, index) => (
+          <ModuleNode
+            key={module.id}
+            module={module}
+            position={index + 1}
+            count={skill.modules.length}
+          />
         ))}
         <AddItem kind="module" parentSlug={skill.slug} parentTitle={skill.title} />
       </div>
