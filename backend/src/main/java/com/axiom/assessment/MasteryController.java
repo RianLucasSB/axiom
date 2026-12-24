@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -45,6 +46,13 @@ class MasteryController {
         }
         mastery.recordDiagnostic(skillId.get(), answer.get());
         return ResponseEntity.status(HttpStatus.CREATED).body(mastery.find(skillId.get()));
+    }
+
+    /** The user's latest answers, in the format the confirmation accepts, to redo the Diagnostic from them. */
+    @GetMapping("/api/diagnostic")
+    DiagnosticAnswers latestDiagnostic() {
+        return new DiagnosticAnswers(mastery.findLatestDiagnosticAnswers().stream()
+                .collect(Collectors.toMap(SkillAnswer::skill, answer -> answer.answer().apiName())));
     }
 
     /**

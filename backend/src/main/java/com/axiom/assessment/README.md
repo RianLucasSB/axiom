@@ -10,6 +10,7 @@ O Mastery State nunca é escrito diretamente. Quem chama registra uma Evidence, 
 |---|---|
 | `POST /api/skills/{slug}/diagnostic` | `{"answer"}` → grava uma Evidence `DIAGNOSTIC` e responde 201 com o Mastery resultante; 400 `invalid_request`; 404 `not_found` |
 | `POST /api/diagnostic/preview` | `{"answers":{"<slug da Skill>":"<answer>"}}` → 200 com `[{"skill","state"}]`, na ordem recebida: o Mastery que essas respostas dariam. Não grava nada. 400 `invalid_request` (inclusive sem respostas) ou `invalid_skill` |
+| `GET /api/diagnostic` | `{"answers":{"<slug da Skill>":"<answer>"}}`: a última resposta do usuário em cada Skill, no formato que o `POST` aceita. Skill sem Diagnostic não aparece; sem nenhum, `answers` é `{}` |
 | `POST /api/diagnostic` | confirma o Diagnostic: mesmo corpo e mesmos erros do preview. Grava uma Evidence `DIAGNOSTIC` por Skill, todas ou nenhuma, e responde 200 com o Mastery das Skills respondidas, na ordem do currículo |
 | `GET /api/skills/mastery` | o Mastery de todas as Skills do currículo, na ordem dele |
 
@@ -22,7 +23,7 @@ Mastery: `{"skill","state","lastEvidenceId","updatedAt"}`. `state` é `not_start
 - **Primeira vez**: uma Evidence por Skill respondida.
 - **Requisição repetida** (duplo clique, nova tentativa, várias ao mesmo tempo): a primeira grava e as outras não gravam nada. Todas respondem 200 com o mesmo Mastery.
 - **Usuário que já tem Evidence**: não é erro, porque o Diagnostic pode ser refeito. As respostas alteradas viram Evidence nova e recalculam o Mastery; as iguais são ignoradas, inclusive as gravadas antes por `POST /api/skills/{slug}/diagnostic`. Refazer sem mudar nada não deixa registro.
-- **Skills fora do corpo** não mudam. O endpoint não exige todas; quem exige é a tela do onboarding.
+- **Skills fora do corpo** não mudam. O endpoint não exige todas; quem exige é a tela do onboarding. A de refazer (`/diagnostic`) deixa Skills sem resposta e envia só as respostas novas ou alteradas.
 
 ## Regras da projeção (`MasteryRules`)
 

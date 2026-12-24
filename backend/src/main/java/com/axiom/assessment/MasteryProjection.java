@@ -48,7 +48,8 @@ class MasteryProjection {
     @Transactional
     void confirmDiagnostic(List<SkillAnswer> answers) {
         lockMasteryOfCurrentUser();
-        Map<Long, DiagnosticAnswer> latest = findLatestDiagnosticAnswers();
+        Map<Long, DiagnosticAnswer> latest = findLatestDiagnosticAnswers().stream()
+                .collect(Collectors.toMap(SkillAnswer::skillId, SkillAnswer::answer));
         for (SkillAnswer answer : answers) {
             if (answer.answer() != latest.get(answer.skillId())) {
                 recordDiagnostic(answer.skillId(), answer.answer());
@@ -89,15 +90,16 @@ class MasteryProjection {
                 .query((rs, row) -> true).single();
     }
 
-    /** By Skill id. */
-    private Map<Long, DiagnosticAnswer> findLatestDiagnosticAnswers() {
+    /** The current user's latest answer to each Skill. A Skill never answered is left out. */
+    List<SkillAnswer> findLatestDiagnosticAnswers() {
         return jdbc.sql("""
-                        select distinct on (skill_id) skill_id, diagnostic_answer from evidence
-                        where user_id = :currentUserId and type = 'DIAGNOSTIC'
-                        order by skill_id, recorded_at desc, id desc""")
-                .query((rs, row) -> Map.entry(rs.getLong("skill_id"),
-                        DiagnosticAnswer.valueOf(rs.getString("diagnostic_answer"))))
-                .stream().collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+                        select distinct on (e.skill_id) e.skill_id, s.slug, e.diagnostic_answer
+                        from evidence e
+                        join skills s on s.id = e.skill_id
+                        where e.user_id = :currentUserId and e.type = 'DIAGNOSTIC'
+                        order by e.skill_id, e.recorded_at desc, e.id desc""")
+                .query((rs, row) -> new SkillAnswer(rs.getLong("skill_id"), rs.getString("slug"),
+                        DiagnosticAnswer.valueOf(rs.getString("diagnostic_answer")))).list();
     }
 
     private void recompute(long skillId) {

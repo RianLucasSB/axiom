@@ -1,5 +1,7 @@
 package com.axiom.curriculum;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
@@ -97,6 +99,27 @@ class CurriculumEditor {
                 .query(TopicView.class).optional();
     }
 
+    /** Swaps the Module with its neighbour in the Skill. At the edge, nothing changes. Empty when there is no such one. */
+    @Transactional
+    Optional<ModuleView> moveModule(String slug, Direction direction) {
+        return move("modules", "skills", "skill_id", slug, direction)
+                .map(id -> jdbc.sql("""
+                                select m.slug, s.slug as skill_slug, m.title, m.sort_order
+                                from modules m join skills s on s.id = m.skill_id where m.id = :id""")
+                        .param("id", id).query(ModuleView.class).single());
+    }
+
+    /** Swaps the Topic with its neighbour in the Module. At the edge, nothing changes. Empty when there is no such one. */
+    @Transactional
+    Optional<TopicView> moveTopic(String slug, Direction direction) {
+        return move("topics", "modules", "module_id", slug, direction)
+                .map(id -> jdbc.sql("""
+                                select t.slug, m.slug as module_slug, t.title, t.difficulty, t.estimated_hours,
+                                    t.sort_order
+                                from topics t join modules m on m.id = t.module_id where t.id = :id""")
+                        .param("id", id).query(TopicView.class).single());
+    }
+
     boolean deleteSkill(String slug) {
         return jdbc.sql("delete from skills where slug = :slug").param("slug", slug).update() == 1;
     }
@@ -141,6 +164,43 @@ class CurriculumEditor {
         return true;
     }
 
+    /**
+     * The move is relative to the order in the database, not to the one the client saw, so moves made at the same time
+     * add up. The lock on the parent makes them take turns, and also holds back new siblings. Siblings are renumbered
+     * from 1, because {@code sort_order} may have ties and gaps; only those whose number changes are written.
+     *
+     * @return the id of the item
+     */
+    private Optional<Long> move(String table, String parentTable, String parentColumn, String slug,
+            Direction direction) {
+        Optional<Long> parent = lock("select p.id from %s p join %s c on c.%s = p.id where c.slug = :slug for update of p"
+                .formatted(parentTable, table, parentColumn), slug);
+        if (parent.isEmpty()) {
+            return Optional.empty();
+        }
+        // Read after the lock, so it includes what the previous move committed.
+        List<Sibling> siblings = jdbc.sql("select id, slug, sort_order from %s where %s = :parent order by sort_order, id"
+                .formatted(table, parentColumn)).param("parent", parent.get()).query(Sibling.class).list();
+        int from = siblings.stream().map(Sibling::slug).toList().indexOf(slug);
+        if (from < 0) {
+            return Optional.empty(); // Deleted while waiting for the lock.
+        }
+        long id = siblings.get(from).id();
+        int to = direction == Direction.UP ? from - 1 : from + 1;
+        if (to < 0 || to >= siblings.size()) {
+            return Optional.of(id);
+        }
+        List<Sibling> reordered = new ArrayList<>(siblings);
+        Collections.swap(reordered, from, to);
+        for (int i = 0; i < reordered.size(); i++) {
+            if (reordered.get(i).sortOrder() != i + 1) {
+                jdbc.sql("update %s set sort_order = :sortOrder where id = :id".formatted(table))
+                        .param("sortOrder", i + 1).param("id", reordered.get(i).id()).update();
+            }
+        }
+        return Optional.of(id);
+    }
+
     private Optional<Long> lock(String sql, String slug) {
         return jdbc.sql(sql).param("slug", slug).query(Long.class).optional();
     }
@@ -153,6 +213,14 @@ class CurriculumEditor {
 
     record TopicView(String slug, String moduleSlug, String title, Difficulty difficulty, int estimatedHours,
             int sortOrder) {
+    }
+
+    /** Towards the start or the end of the parent. */
+    enum Direction {
+        UP, DOWN
+    }
+
+    private record Sibling(long id, String slug, int sortOrder) {
     }
 
     /** A Topic that has the one being deleted as a prerequisite. */

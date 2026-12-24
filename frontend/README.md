@@ -60,8 +60,9 @@ app/
                       onboarding.tsx lista os passos; os visitados ficam montados.
                       O resumo pede o Mastery inicial a POST /api/diagnostic/preview, e a
                       confirmação grava tudo com POST /api/diagnostic
-    diagnostic/       questionário do Diagnostic (sem rota): recebe o currículo e as
-                      respostas, devolve as respostas; não busca nem grava
+    diagnostic/       refazer o Diagnostic (aberto pelo Roadmap): parte de GET /api/diagnostic,
+                      reusa os passos do onboarding e envia só o que mudou.
+                      questionnaire.tsx, usado nos dois, não busca nem grava
     goals/            lista, criação, edição e exclusão de Goals
     dashboard/        a página só compõe cards; cada card busca os próprios dados
     plan/             plano do dia; o dia vem de ?date=AAAA-MM-DD e, sem ele, é hoje no
@@ -69,7 +70,8 @@ app/
     week/             Tasks da semana por dia; ?date= aceita qualquer dia da semana
     roadmap/          árvore Learning Track → Skill → Module → Topic, com aviso de
                       pré-requisitos pendentes. add-item.tsx cria itens em cada nível;
-                      quem muda o currículo atualiza a árvore pelo RefreshTreeContext
+                      move-buttons.tsx sobe e desce Modules e Topics.
+                      Quem muda o currículo atualiza a árvore pelo RefreshTreeContext
     topics/[slug]/    Topic Detail: uma seção por arquivo, compostas em topic-detail.tsx.
                       topic-edit-form.tsx é o modo edição, aberto pelo cabeçalho;
                       topic-prerequisites.tsx adiciona e remove pré-requisitos

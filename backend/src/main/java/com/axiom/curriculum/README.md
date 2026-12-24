@@ -80,8 +80,21 @@ Marcar um recurso não muda o progresso do Topic, o status da Activity gerada de
 `CurriculumEditController` → `CurriculumEditor`. Endpoints e erros em [`backend/README.md`](../../../../../../README.md#editar-o-currículo).
 
 - **Quem pode editar**: no V1, qualquer usuário com sessão. A mudança vale para todos, porque o currículo é compartilhado.
-- **O slug não muda**: ele casa a linha com os YAMLs e vai em URLs. Mudar de pai ou de ordem também não é oferecido.
+- **O slug não muda**: ele casa a linha com os YAMLs e vai em URLs. Mudar de pai também não é oferecido.
 - **A reimportação vence**: ela sobrescreve as edições das linhas que estão nos YAMLs e recria as que foram excluídas. Para uma mudança definitiva nelas, edite o YAML.
+
+### Ordem de Modules e Topics
+
+`POST /api/modules/{slug}/move` e `/api/topics/{slug}/move` sobem ou descem o item uma posição, dentro do mesmo pai.
+
+| Escolha | Motivo |
+|---|---|
+| O cliente manda a direção, não a lista inteira | O movimento parte da ordem que está no banco. Movimentos simultâneos se somam, em vez de um desfazer o outro. |
+| `for update` no pai durante a transação | Movimentos no mesmo pai esperam a vez, e nenhum irmão novo entra no meio. |
+| Os irmãos são renumerados a partir de 1, e só quem muda de número é gravado | `sort_order` não é único: exclusões deixam lacunas e a reimportação pode deixar empates. |
+
+- **A ordem vale para todos os usuários**, como o resto do currículo, e muda também a ordem de `GET /api/activities/next`. Progresso, Evidence e Mastery não são escritos (ADR-0003).
+- **A reimportação volta à ordem do arquivo**: os itens dos YAMLs recebem de novo 1, 2, 3... Os criados só pela API mantêm o número que tinham e podem empatar com um deles; o desempate é o `id`. Para uma ordem definitiva, edite o YAML.
 
 ### Pré-requisitos
 

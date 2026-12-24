@@ -25,8 +25,12 @@ enum DiagnosticAnswer {
         return "Autoavaliação no Diagnostic: " + label;
     }
 
+    String apiName() {
+        return name().toLowerCase(Locale.ROOT);
+    }
+
     static Optional<DiagnosticAnswer> fromApiName(String apiName) {
         return Arrays.stream(values())
-                .filter(answer -> answer.name().toLowerCase(Locale.ROOT).equals(apiName)).findFirst();
+                .filter(answer -> answer.apiName().equals(apiName)).findFirst();
     }
 }
