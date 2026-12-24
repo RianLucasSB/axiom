@@ -102,7 +102,14 @@ export function TopicDetail({ slug }: { slug: string }) {
 
   return (
     <article className={styles.topic}>
-      <TopicHeader topic={topic} />
+      <TopicHeader
+        topic={topic}
+        onEdited={(values) => {
+          updateTopic(() => values);
+          // Busca de novo: descarta uma leitura em curso, que pode ser anterior à edição.
+          setAttempt((current) => current + 1);
+        }}
+      />
       <TopicPrerequisites prerequisites={topic.prerequisites} />
       <TopicProgressSection
         slug={topic.slug}
