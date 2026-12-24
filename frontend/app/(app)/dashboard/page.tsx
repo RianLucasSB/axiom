@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import styles from "./dashboard.module.css";
 import { NextTopicsCard } from "./next-topics-card";
+import { RecentSessionsCard } from "./recent-sessions-card";
 import { TrackProgressCard } from "./track-progress-card";
 import { WeekHoursCard } from "./week-hours-card";
 
@@ -15,6 +16,7 @@ export default function DashboardPage() {
         <NextTopicsCard />
         <WeekHoursCard />
         <TrackProgressCard />
+        <RecentSessionsCard />
       </div>
     </>
   );

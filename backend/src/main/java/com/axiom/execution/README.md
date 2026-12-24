@@ -135,3 +135,14 @@ Migrations: `V11__study_sessions.sql` e `V14__study_sessions_pause.sql`. Endpoin
 | A sessão pertence inteira à semana em que **terminou** (`ended_at`) | Ela só conta depois de concluída, então aparece no total assim que o usuário conclui, e uma semana encerrada não muda mais. Dividi-la entre as semanas não é possível: os intervalos entre pausas não são guardados. |
 | Soma `accumulated_ms`, não `actual_duration_minutes` | Os minutos são arredondados por sessão; somá-los perderia até um minuto em cada uma. |
 | `technicalSeconds` e `englishSeconds`, além do total | A carga do Inglês nunca se mistura à carga técnica (`CONTEXT.md`). |
+
+### Histórico recente
+
+`GET /api/sessions/recent` lista as últimas sessões `COMPLETED` do usuário, da terminada mais recentemente para a mais antiga. Não grava nada.
+
+| Regra | Motivo |
+|---|---|
+| No máximo 5 (`RecentStudySessionRepository.LIMIT`), sem parâmetro | É um resumo para o Dashboard, não uma busca. |
+| `endedOn` é o dia de `ended_at` no `users.timezone` | É a data que ordena a lista e que define a semana em que a sessão conta. |
+| `plannedDurationMinutes` pode ser nulo | A sessão não tinha duração planejada; a tela diz isso em vez de mostrar zero. |
+| `activityTitle` vem de `user_activities` e pode ser nulo | Mostra o título como o usuário o editou. É nulo se a sessão começou do Topic ou se ele removeu a Activity; a sessão continua na lista. |
