@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { findUnanswered, type DiagnosticAnswers } from "../diagnostic/answers";
+import { countAnswered, findUnanswered, type DiagnosticAnswers } from "../diagnostic/answers";
 import { DiagnosticQuestionnaire } from "../diagnostic/questionnaire";
 import styles from "../goals/goals.module.css";
 import { fetchCurriculumTree, type LearningTrack } from "../roadmap/curriculum-api";
@@ -10,6 +10,11 @@ type State =
   | { kind: "error" };
 
 type Props = {
+  title: string;
+  intro: string;
+  backLabel: string;
+  /** Se falso, basta uma resposta para avançar, e as que faltam são só avisadas. */
+  requireAll: boolean;
   answers: DiagnosticAnswers;
   onAnswersChange: (answers: DiagnosticAnswers) => void;
   onBack: () => void;
@@ -18,11 +23,20 @@ type Props = {
 };
 
 /**
- * Passo 3: o Diagnostic. No onboarding, toda Skill precisa de resposta, porque é ela que dá o
- * Mastery State inicial (docs/flows.md); "Nunca vi" cobre a Skill desconhecida. Nada é gravado
- * aqui: a Evidence só nasce na confirmação do onboarding.
+ * O questionário do Diagnostic, no onboarding (passo 3) e ao refazê-lo. No onboarding, toda Skill
+ * precisa de resposta, porque é ela que dá o Mastery State inicial (docs/flows.md); "Nunca vi"
+ * cobre a Skill desconhecida. Nada é gravado aqui: a Evidence só nasce na confirmação.
  */
-export function DiagnosticStep({ answers, onAnswersChange, onBack, onNext }: Props) {
+export function DiagnosticStep({
+  title,
+  intro,
+  backLabel,
+  requireAll,
+  answers,
+  onAnswersChange,
+  onBack,
+  onNext,
+}: Props) {
   const [state, setState] = useState<State>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [attempted, setAttempted] = useState(false);
@@ -52,19 +66,21 @@ export function DiagnosticStep({ answers, onAnswersChange, onBack, onNext }: Pro
   const hasSkills = tracks.some((track) => track.skills.length > 0);
   const unanswered = findUnanswered(tracks, answers);
 
+  const missing = unanswered.map((track) => `${track.title} (${track.missing})`).join(", ");
+  const blocked = requireAll
+    ? unanswered.length > 0
+    : countAnswered(tracks.flatMap((track) => track.skills), answers) === 0;
+
   function handleNext() {
-    setAttempted(unanswered.length > 0);
-    if (unanswered.length === 0) onNext(tracks);
+    setAttempted(blocked);
+    if (!blocked) onNext(tracks);
   }
 
   return (
     <div className={styles.goals}>
       <div>
-        <h1>Diagnostic</h1>
-        <p>
-          O quanto você já domina cada Skill? É uma autoavaliação, não uma prova. Você revisa as
-          respostas antes de confirmar.
-        </p>
+        <h1>{title}</h1>
+        <p>{intro}</p>
       </div>
       {state.kind === "loading" && <p>Carregando currículo…</p>}
       {state.kind === "error" && (
@@ -94,15 +110,17 @@ export function DiagnosticStep({ answers, onAnswersChange, onBack, onNext }: Pro
       {hasSkills && (
         <DiagnosticQuestionnaire tracks={tracks} answers={answers} onChange={onAnswersChange} />
       )}
-      {attempted && unanswered.length > 0 && (
+      {!requireAll && missing && <p>Skills sem resposta: {missing}. Elas não são obrigatórias.</p>}
+      {attempted && blocked && (
         <p role="alert" className="form-error">
-          Responda a todas as Skills para continuar. Faltam:{" "}
-          {unanswered.map(({ title, missing }) => `${title} (${missing})`).join(", ")}.
+          {requireAll
+            ? `Responda a todas as Skills para continuar. Faltam: ${missing}.`
+            : "Responda a ao menos uma Skill para continuar."}
         </p>
       )}
       <div className={styles.actions}>
         <button type="button" className="button" onClick={onBack}>
-          Voltar
+          {backLabel}
         </button>
         <button type="button" className="button" disabled={!hasSkills} onClick={handleNext}>
           Continuar
