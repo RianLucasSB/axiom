@@ -11,6 +11,7 @@ import styles from "./app-shell.module.css";
 const MENU = [
   { label: "Dashboard", section: "/dashboard", href: "/dashboard" },
   { label: "Plano do dia", section: "/plan", href: "/plan" },
+  { label: "Semana", section: "/week", href: "/week" },
   { label: "Roadmap", section: "/roadmap", href: "/roadmap" },
   { label: "Topic Detail", section: "/topics", href: "/topics/neural-networks-foundations" },
   { label: "Study Session", section: "/session", href: "/session" },

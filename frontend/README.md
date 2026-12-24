@@ -66,6 +66,7 @@ app/
     dashboard/        a página só compõe cards; cada card busca os próprios dados
     plan/             plano do dia; o dia vem de ?date=AAAA-MM-DD e, sem ele, é hoje no
                       fuso do usuário
+    week/             Tasks da semana por dia; ?date= aceita qualquer dia da semana
     roadmap/          árvore Learning Track → Skill → Module → Topic, com aviso de
                       pré-requisitos pendentes. add-item.tsx cria itens em cada nível;
                       quem muda o currículo atualiza a árvore pelo RefreshTreeContext

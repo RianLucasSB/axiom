@@ -45,6 +45,7 @@ describe("menu", () => {
   it.each([
     ["/dashboard", "Dashboard"],
     ["/plan", "Plano do dia"],
+    ["/week", "Semana"],
     ["/roadmap", "Roadmap"],
     ["/topics/qualquer-topico", "Topic Detail"],
     ["/session/42", "Study Session"],

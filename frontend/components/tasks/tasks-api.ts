@@ -35,8 +35,16 @@ const KNOWN_ERRORS: readonly string[] = [
 ] satisfies TaskError[];
 
 /** Tasks do dia, na ordem em que foram adicionadas. Lança em qualquer falha. */
-export async function fetchTasksOfDay(date: string, signal?: AbortSignal): Promise<Task[]> {
-  const path = `/api/tasks?date=${date}`;
+export function fetchTasksOfDay(date: string, signal?: AbortSignal): Promise<Task[]> {
+  return fetchTasks(`/api/tasks?date=${date}`, signal);
+}
+
+/** Tasks da semana (segunda a domingo) que contém a data, por dia. Lança em qualquer falha. */
+export function fetchTasksOfWeek(date: string, signal?: AbortSignal): Promise<Task[]> {
+  return fetchTasks(`/api/tasks?week=${date}`, signal);
+}
+
+async function fetchTasks(path: string, signal?: AbortSignal): Promise<Task[]> {
   const response = await fetch(path, { cache: "no-store", signal });
   if (!response.ok) {
     // Sem ler o corpo, o navegador mantém a requisição aberta mesmo depois da resposta.
