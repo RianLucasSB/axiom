@@ -63,7 +63,9 @@ app/
     diagnostic/       questionário do Diagnostic (sem rota): recebe o currículo e as
                       respostas, devolve as respostas; não busca nem grava
     goals/            lista, criação, edição e exclusão de Goals
-    dashboard/        a página só compõe cards; cada card busca os próprios dados
+    dashboard/        a página só compõe cards; cada card busca os próprios dados.
+                      what-to-study.tsx liga o plano de hoje às próximas atividades: concluir
+                      uma Task vinculada atualiza as sugestões
     plan/             plano do dia; o dia vem de ?date=AAAA-MM-DD e, sem ele, é hoje no
                       fuso do usuário
     roadmap/          árvore Learning Track → Skill → Module → Topic, com aviso de
@@ -72,7 +74,7 @@ app/
     topics/[slug]/    Topic Detail: uma seção por arquivo, compostas em topic-detail.tsx
     session/          leva à Study Session em andamento ou pausada. start-session.tsx é o botão
                       que inicia uma, com duração planejada opcional, ou abre a ativa,
-                      usado no Topic Detail
+                      usado no Topic Detail e no plano de hoje do Dashboard
     session/[id]/     cronômetro, resumo e notas da sessão; o tempo vem do servidor, somado
                       ao decorrido desde a resposta
   (public)/           páginas sem sessão
