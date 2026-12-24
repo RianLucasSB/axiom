@@ -162,6 +162,19 @@ Erros: 400 `invalid_request` ou `invalid_activity` (Activity inexistente); 404 `
 | 409 `in_use` | exclusão de item com filhos ou com dados de algum usuário |
 
 Os 409 trazem também `message`, com a explicação. As regras de exclusão estão no [README do módulo](src/main/java/com/axiom/curriculum/README.md#edição-manual).
+
+### Objetivos e recursos do Topic
+
+| Endpoint | Corpo |
+|---|---|
+| `POST /api/topics/{slug}/objectives`, `PUT /api/objectives/{id}` | `{"description"}` |
+| `POST /api/topics/{slug}/resources`, `PUT /api/resources/{id}` | `{"type","title","url","priority","notes"}` |
+| `DELETE` nos mesmos caminhos do `PUT` | — |
+
+`POST` responde 201 e `PUT` 200, com o item (o recurso, sem o status do usuário); `DELETE`, 204. O item novo entra no fim da lista. `description` tem até 500 caracteres; `title`, 200; `notes`, 2000. `type` é `COURSE`, `BOOK`, `VIDEO`, `ARTICLE`, `DOCS` ou `PRACTICE`; `priority` é `PRIMARY`, `COMPLEMENTARY` ou `PRACTICE`. `url` e `notes` são opcionais, e o `PUT` os apaga se não vierem.
+
+Erros: 400 `invalid_url` (não é um endereço `http` ou `https` completo, tem espaços, usuário ou mais de 2000 caracteres) ou `invalid_request`; 404 `not_found`; 409 `in_use`. O que a exclusão de um recurso leva junto está no [README do módulo](src/main/java/com/axiom/curriculum/README.md#excluir-só-um-recurso).
+
 ## Study Sessions
 
 | Endpoint | O que faz |
@@ -305,6 +318,8 @@ Os testes que sobem o contexto Spring usam `TestcontainersConfiguration`: um Pos
 | `curriculum.CurriculumImportIntegrationTest` | importa os YAMLs reais duas vezes sem mudar nada na segunda; atualizações mantêm os ids; o que saiu do YAML fica no banco e no relatório |
 | `curriculum.CurriculumReadIntegrationTest` | árvore igual aos YAMLs reais e na ordem deles; detalhe do Topic; progresso gravado e lido de volta, isolado por usuário; 404 e 401, via HTTP |
 | `curriculum.CurriculumEditIntegrationTest` | criação, edição e exclusão de Skill, Module e Topic via HTTP; slug duplicado e exclusão de item em uso respondem 409, inclusive para tabelas desconhecidas, sem apagar nada |
+| `curriculum.TopicContentIntegrationTest` | CRUD de objetivos e recursos via HTTP, validação, e a exclusão de recurso: leva o status de todos os usuários e preserva a Activity com histórico |
+| `curriculum.ResourceUrlTest` | quais URLs um recurso aceita |
 | `curriculum.CurriculumMoveIntegrationTest` | subir e descer Modules e Topics via HTTP; pontas, ordem com empates e lacunas, requisições simultâneas, erros, e que só a ordem é escrita (Mastery, Evidence e progresso intactos) |
 | `admin.AdminCommandRunnerTest` | só o comando pedido roda; comando desconhecido falha |
 | `curriculum.TopicProgressIntegrationTest` | transições de status e timestamps, erros, isolamento por usuário, e que mudar o progresso não escreve em nenhuma outra tabela (Mastery/Evidence) |
