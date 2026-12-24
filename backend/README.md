@@ -146,6 +146,7 @@ Erros: 400 `invalid_request` ou `invalid_activity` (Activity inexistente); 404 `
 | `POST /api/topics` | `{"moduleSlug","slug","title","difficulty","estimatedHours"}` |
 | `PUT /api/skills/{slug}`, `/api/modules/{slug}`, `/api/topics/{slug}` | os mesmos campos, sem o pai e o `slug`, que não mudam e são ignorados se vierem |
 | `DELETE` nos mesmos caminhos do `PUT` | — |
+| `PUT`, `DELETE /api/topics/{slug}/prerequisites/{prerequisiteSlug}` | — |
 
 `POST` responde 201 e `PUT` 200, com o item; `DELETE`, 204. O item novo entra no fim do pai. `description` é opcional, e o `PUT` a apaga se ela não vier. `difficulty` é `FOUNDATIONAL`, `INTERMEDIATE` ou `ADVANCED`; `estimatedHours` é um inteiro de 1 a 1000.
 
@@ -157,6 +158,8 @@ Erros: 400 `invalid_request` ou `invalid_activity` (Activity inexistente); 404 `
 | 409 `slug_taken` | outro item do mesmo tipo já usa o slug |
 | 409 `topic_is_prerequisite` | exclusão de Topic que é pré-requisito; `dependents` lista quem depende dele |
 | 409 `in_use` | exclusão de item com filhos ou com dados de algum usuário |
+
+O `PUT` de pré-requisito responde 200 com `{"prerequisites":[...]}`, todos os do Topic, e repeti-lo não muda nada. O `DELETE` responde 204, ou 404 `not_found` se não era pré-requisito. Erros do `PUT`: 404 `not_found` (o Topic) ou `prerequisite_not_found`, e 409 `prerequisite_cycle`, com o caminho em `cycle`: cada Topic (`{slug, title}`) depende do seguinte, e o último repete o primeiro.
 
 Os 409 trazem também `message`, com a explicação. As regras de exclusão estão no [README do módulo](src/main/java/com/axiom/curriculum/README.md#edição-manual).
 ## Study Sessions
@@ -302,6 +305,7 @@ Os testes que sobem o contexto Spring usam `TestcontainersConfiguration`: um Pos
 | `curriculum.CurriculumImportIntegrationTest` | importa os YAMLs reais duas vezes sem mudar nada na segunda; atualizações mantêm os ids; o que saiu do YAML fica no banco e no relatório |
 | `curriculum.CurriculumReadIntegrationTest` | árvore igual aos YAMLs reais e na ordem deles; detalhe do Topic; progresso gravado e lido de volta, isolado por usuário; 404 e 401, via HTTP |
 | `curriculum.CurriculumEditIntegrationTest` | criação, edição e exclusão de Skill, Module e Topic via HTTP; slug duplicado e exclusão de item em uso respondem 409, inclusive para tabelas desconhecidas, sem apagar nada |
+| `curriculum.TopicPrerequisiteEditIntegrationTest` | adicionar e remover pré-requisito via HTTP, com efeito na árvore; ciclo direto e transitivo respondem 409 com o caminho, inclusive em gravações simultâneas |
 | `admin.AdminCommandRunnerTest` | só o comando pedido roda; comando desconhecido falha |
 | `curriculum.TopicProgressIntegrationTest` | transições de status e timestamps, erros, isolamento por usuário, e que mudar o progresso não escreve em nenhuma outra tabela (Mastery/Evidence) |
 | `curriculum.ResourceStatusIntegrationTest` | status de recurso: gravação e leitura no detalhe do Topic, erros, isolamento por usuário, exclusão, e que nenhuma outra tabela é escrita |

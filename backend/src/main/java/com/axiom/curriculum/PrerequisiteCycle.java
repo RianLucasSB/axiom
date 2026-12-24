@@ -21,11 +21,16 @@ final class PrerequisiteCycle {
 
     /** One cycle, as {@code a -> b -> a}, if there is any. */
     static Optional<String> find(Map<String, ? extends Collection<String>> prerequisitesByTopic) {
+        return findPath(prerequisitesByTopic).map(path -> String.join(" -> ", path));
+    }
+
+    /** The same, as {@code [a, b, a]}. The search follows the order of the map. */
+    static Optional<List<String>> findPath(Map<String, ? extends Collection<String>> prerequisitesByTopic) {
         PrerequisiteCycle search = new PrerequisiteCycle(prerequisitesByTopic);
         return prerequisitesByTopic.keySet().stream()
                 .filter(search::reachesCycle)
                 .findFirst()
-                .map(topic -> String.join(" -> ", search.path));
+                .map(topic -> List.copyOf(search.path));
     }
 
     /** When true, {@code path} holds exactly the cycle. */

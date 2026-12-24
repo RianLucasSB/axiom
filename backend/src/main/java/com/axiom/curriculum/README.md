@@ -83,6 +83,14 @@ Marcar um recurso não muda o progresso do Topic, o status da Activity gerada de
 - **O slug não muda**: ele casa a linha com os YAMLs e vai em URLs. Mudar de pai ou de ordem também não é oferecido.
 - **A reimportação vence**: ela sobrescreve as edições das linhas que estão nos YAMLs e recria as que foram excluídas. Para uma mudança definitiva nelas, edite o YAML.
 
+### Pré-requisitos
+
+`TopicPrerequisiteController` → `TopicPrerequisiteEditor`.
+
+- **Ciclos**: a linha é inserida e, na mesma transação, `PrerequisiteCycle` (o mesmo do importador) procura um ciclo no grafo inteiro. Se houver, tudo é desfeito e a resposta é 409 com o caminho.
+- **Gravações simultâneas**: duas inclusões válidas sozinhas podem formar um ciclo juntas. Por isso a inclusão trava `topic_prerequisites` (`share row exclusive`) antes de inserir: espera qualquer outro escritor, inclusive o importador, e enxerga o que ele gravou. Leituras não esperam. Os Topics são travados antes da tabela, na mesma ordem da exclusão de Topic, para não haver deadlock.
+- **Reimportação**: um pré-requisito dos YAMLs que foi removido pela API volta. Um que foi adicionado pela API fica e aparece como `missing`; se formar um ciclo com os YAMLs, a importação falha até ele ser removido.
+
 ### O que a exclusão faz
 
 Quem decide se um item está em uso são as chaves estrangeiras, não consultas prévias. Assim a regra vale também para tabelas criadas depois, e a operação inteira é desfeita quando uma delas recusa.

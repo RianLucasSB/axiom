@@ -91,7 +91,7 @@ describe("leitura", () => {
     render(<TopicDetail slug="neural-networks" />);
     await screen.findByText("Redes neurais");
     const [done, pending] = region("Pré-requisitos").getAllByRole("listitem");
-    expect(done.textContent).toBe("PythonConcluído");
+    expect(done.textContent).toBe("PythonConcluídoRemover");
     expect(pending.textContent).toContain("Pendente · Em andamento");
     expect(within(pending).getByRole("link").getAttribute("href")).toBe("/topics/ml-basics");
   });
