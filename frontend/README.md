@@ -68,10 +68,12 @@ app/
                       uma Task vinculada atualiza as sugestões
     plan/             plano do dia; o dia vem de ?date=AAAA-MM-DD e, sem ele, é hoje no
                       fuso do usuário
+    week/             Tasks da semana por dia; ?date= aceita qualquer dia da semana
     roadmap/          árvore Learning Track → Skill → Module → Topic, com aviso de
                       pré-requisitos pendentes. add-item.tsx cria itens em cada nível;
                       quem muda o currículo atualiza a árvore pelo RefreshTreeContext
-    topics/[slug]/    Topic Detail: uma seção por arquivo, compostas em topic-detail.tsx
+    topics/[slug]/    Topic Detail: uma seção por arquivo, compostas em topic-detail.tsx.
+                      topic-edit-form.tsx é o modo edição, aberto pelo cabeçalho
     session/          leva à Study Session em andamento ou pausada. start-session.tsx é o botão
                       que inicia uma, com duração planejada opcional, ou abre a ativa,
                       usado no Topic Detail e no plano de hoje do Dashboard

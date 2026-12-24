@@ -2,16 +2,17 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { fetchCurrentUser } from "@/app/auth";
-import { fetchTasksOfDay, formatDay, TaskList, todayIn, type Task } from "@/components/tasks";
+import {
+  fetchTasksOfDay,
+  formatDay,
+  summary,
+  TaskList,
+  useToday,
+  type Task,
+} from "@/components/tasks";
 import { StartSession } from "../session/start-session";
 import cardStyles from "./dashboard.module.css";
 import styles from "./today-plan-card.module.css";
-
-/** `day` é o hoje do usuário, no fuso dele, quando o plano foi buscado. */
-type Plan = { timezone: string; day: string; tasks: Task[] };
-
-type State = { kind: "loading" } | ({ kind: "loaded" } & Plan) | { kind: "error" };
 
 type Props = {
   /** Uma Task vinculada foi concluída e, com ela, a Activity de origem. */
@@ -19,6 +20,26 @@ type Props = {
 };
 
 export function TodayPlanCard({ onActivityDone }: Props) {
+  const { state, retry } = useToday();
+  return (
+    <section className={cardStyles.card} aria-labelledby="today-plan-title">
+      <div>
+        <h2 id="today-plan-title">Plano de hoje</h2>
+        {state.kind === "loaded" && <p className={styles.muted}>{formatDay(state.today)}</p>}
+      </div>
+      {state.kind === "loading" && <Loading />}
+      {state.kind === "error" && <LoadError onRetry={retry} />}
+      {state.kind === "loaded" && (
+        // A key descarta tudo do dia anterior quando o dia vira.
+        <TodayTasks key={state.today} day={state.today} onActivityDone={onActivityDone} />
+      )}
+    </section>
+  );
+}
+
+type State = { kind: "loading" } | { kind: "loaded"; tasks: Task[] } | { kind: "error" };
+
+function TodayTasks({ day, onActivityDone }: { day: string } & Props) {
   const [state, setState] = useState<State>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
   /** A Task com o formulário de iniciar sessão aberto. Só uma por vez. */
@@ -26,37 +47,27 @@ export function TodayPlanCard({ onActivityDone }: Props) {
 
   useEffect(() => {
     const controller = new AbortController();
-    fetchPlan(controller.signal).then(
-      (plan) => {
-        // Sem sessão, quem redireciona ao login é o app-shell.
-        if (controller.signal.aborted || !plan) return;
-        setState({ kind: "loaded", ...plan });
+    fetchTasksOfDay(day, controller.signal).then(
+      (tasks) => {
+        if (controller.signal.aborted) return;
+        setState({ kind: "loaded", tasks });
         // Se a Task do formulário aberto saiu do plano, os outros botões não podem ficar travados.
         setStarting((current) =>
-          plan.tasks.some(({ id, sourceActivityId }) => id === current && sourceActivityId !== null)
+          tasks.some(({ id, sourceActivityId }) => id === current && sourceActivityId !== null)
             ? current
             : null,
         );
       },
       () => {
         if (controller.signal.aborted) return;
-        // Uma falha ao atualizar não tira da tela o plano já carregado, se ele ainda for o de hoje.
-        setState((current) => (isCurrent(current) ? current : { kind: "error" }));
+        // Uma falha ao atualizar não tira da tela o plano já carregado.
+        setState((current) => (current.kind === "loaded" ? current : { kind: "error" }));
       },
     );
     return () => controller.abort();
-  }, [attempt]);
+  }, [day, attempt]);
 
-  // Uma aba aberta de um dia para o outro passa para o novo dia quando o usuário volta a ela.
-  useEffect(() => {
-    function checkDay() {
-      if (state.kind === "loaded" && !isCurrent(state)) reload();
-    }
-    window.addEventListener("focus", checkDay);
-    return () => window.removeEventListener("focus", checkDay);
-  }, [state]);
-
-  function reload() {
+  function retry() {
     setState({ kind: "loading" });
     setAttempt((current) => current + 1);
   }
@@ -64,7 +75,7 @@ export function TodayPlanCard({ onActivityDone }: Props) {
   function replace(saved: Task) {
     setState((current) =>
       current.kind === "loaded"
-        ? { ...current, tasks: current.tasks.map((task) => (task.id === saved.id ? saved : task)) }
+        ? { kind: "loaded", tasks: current.tasks.map((task) => (task.id === saved.id ? saved : task)) }
         : current,
     );
     if (saved.status === "DONE" && saved.sourceActivityId !== null) onActivityDone();
@@ -76,24 +87,9 @@ export function TodayPlanCard({ onActivityDone }: Props) {
   }
 
   return (
-    <section className={cardStyles.card} aria-labelledby="today-plan-title">
-      <div>
-        <h2 id="today-plan-title">Plano de hoje</h2>
-        {state.kind === "loaded" && <p className={styles.muted}>{formatDay(state.day)}</p>}
-      </div>
-      {state.kind === "loading" && <p>Carregando plano de hoje…</p>}
-      {state.kind === "error" && (
-        <>
-          <p role="alert" className="form-error">
-            Não foi possível carregar o plano de hoje.
-          </p>
-          <div>
-            <button type="button" className="button" onClick={reload}>
-              Tentar de novo
-            </button>
-          </div>
-        </>
-      )}
+    <>
+      {state.kind === "loading" && <Loading />}
+      {state.kind === "error" && <LoadError onRetry={retry} />}
       {state.kind === "loaded" && state.tasks.length === 0 && (
         <>
           <p>
@@ -137,23 +133,25 @@ export function TodayPlanCard({ onActivityDone }: Props) {
           </p>
         </>
       )}
-    </section>
+    </>
   );
 }
 
-/** Null quando não há sessão. Lança em qualquer falha. */
-async function fetchPlan(signal: AbortSignal): Promise<Plan | null> {
-  const user = await fetchCurrentUser(signal);
-  if (!user) return null;
-  const day = todayIn(user.timezone);
-  return { timezone: user.timezone, day, tasks: await fetchTasksOfDay(day, signal) };
+function Loading() {
+  return <p>Carregando plano de hoje…</p>;
 }
 
-function isCurrent(state: State): boolean {
-  return state.kind === "loaded" && state.day === todayIn(state.timezone);
-}
-
-function summary(tasks: Task[]): string {
-  const done = tasks.filter(({ status }) => status === "DONE").length;
-  return `${done} de ${tasks.length} ${tasks.length === 1 ? "concluída" : "concluídas"}`;
+function LoadError({ onRetry }: { onRetry: () => void }) {
+  return (
+    <>
+      <p role="alert" className="form-error">
+        Não foi possível carregar o plano de hoje.
+      </p>
+      <div>
+        <button type="button" className="button" onClick={onRetry}>
+          Tentar de novo
+        </button>
+      </div>
+    </>
+  );
 }

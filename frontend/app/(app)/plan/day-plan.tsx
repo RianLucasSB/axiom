@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { fetchTasksOfDay, formatDay, TaskList, type Task } from "@/components/tasks";
+import { fetchTasksOfDay, formatDay, summary, TaskList, type Task } from "@/components/tasks";
 import { ActivityPicker } from "./activity-picker";
 import { LoadError } from "./load-error";
 import { NewTaskForm } from "./new-task-form";
@@ -109,9 +109,4 @@ export function DayPlan({ day, isToday, topicChoice }: Props) {
       )}
     </div>
   );
-}
-
-function summary(tasks: Task[]): string {
-  const done = tasks.filter(({ status }) => status === "DONE").length;
-  return `${done} de ${tasks.length} ${tasks.length === 1 ? "concluída" : "concluídas"}`;
 }

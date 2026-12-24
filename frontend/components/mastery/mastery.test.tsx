@@ -93,6 +93,7 @@ describe("no Topic Detail", () => {
     render(
       <MasteryProvider>
         <TopicHeader
+          onEdited={() => {}}
           topic={{
             ...ref,
             difficulty: "FOUNDATIONAL",
