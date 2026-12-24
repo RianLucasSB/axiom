@@ -33,7 +33,7 @@ Estas entidades são populadas pelo comando `import-curriculum` (ver `backend/RE
 Separado das definições de currículo (que são compartilháveis/reimportáveis) porque representam estado do usuário, não estrutura:
 
 - **UserTopicProgress** — user_id, topic_id, status (not_started | in_progress | done), started_at, completed_at
-- **UserResourceStatus** — user_id, resource_id, status (not_started | in_progress | done) *(sem linha, `not_started`; bloqueia a exclusão do Topic)*
+- **UserResourceStatus** — user_id, resource_id, status (not_started | in_progress | done) *(sem linha, `not_started`; bloqueia a exclusão do Topic; excluir só o recurso apaga o status de todos os usuários nele)*
 
 ## Mastery & Evidence (ver ADR-0003)
 

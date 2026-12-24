@@ -16,6 +16,8 @@ import styles from "./topic.module.css";
 
 type Props = {
   slug: string;
+  /** Quantos recursos foram excluídos nesta tela. Cada um pode ter levado a Activity gerada dele. */
+  removedResources?: number;
   /** Uma Activity mudou de status ou foi removida, o que pode mudar o progresso do Topic. */
   onStatusSaved: () => void;
 };
@@ -28,7 +30,7 @@ type State =
 /** O que está aberto na lista. Só uma coisa por vez, para não descartar um rascunho. */
 type Open = { kind: "new" } | { kind: "edit" | "remove" | "start"; id: number } | null;
 
-export function TopicActivities({ slug, onStatusSaved }: Props) {
+export function TopicActivities({ slug, removedResources, onStatusSaved }: Props) {
   const [state, setState] = useState<State>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [open, setOpen] = useState<Open>(null);
@@ -37,7 +39,14 @@ export function TopicActivities({ slug, onStatusSaved }: Props) {
     const controller = new AbortController();
     fetchActivities(slug, controller.signal).then(
       (activities) => {
-        if (!controller.signal.aborted) setState({ kind: "loaded", activities });
+        if (controller.signal.aborted) return;
+        setState({ kind: "loaded", activities });
+        // O que estava aberto em uma Activity que saiu da lista não tem mais onde aparecer.
+        setOpen((current) =>
+          current && "id" in current && !activities.some(({ id }) => id === current.id)
+            ? null
+            : current,
+        );
       },
       () => {
         if (controller.signal.aborted) return;
@@ -46,7 +55,7 @@ export function TopicActivities({ slug, onStatusSaved }: Props) {
       },
     );
     return () => controller.abort();
-  }, [slug, attempt]);
+  }, [slug, attempt, removedResources]);
 
   function change(update: (activities: Activity[]) => Activity[]) {
     setState((current) =>

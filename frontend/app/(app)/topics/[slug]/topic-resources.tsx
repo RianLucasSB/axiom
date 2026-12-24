@@ -1,12 +1,15 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { ContentActions, ContentRemoval, type OpenContent } from "./content-actions";
+import { deleteContent } from "./content-api";
 import {
   RESOURCE_PRIORITY_LABELS,
   RESOURCE_STATUS_ERROR_MESSAGES,
   RESOURCE_TYPE_LABELS,
   STATUS_LABELS,
 } from "./messages";
+import { ResourceForm } from "./resource-form";
 import {
   saveResourceStatus,
   type LearningResource,
@@ -17,9 +20,22 @@ import styles from "./topic.module.css";
 
 type StatusSaved = (id: number, status: TopicStatus) => void;
 
-type Props = { resources: LearningResource[]; onStatusSaved: StatusSaved };
+/** Recebe a mudança, e não a lista pronta: outra gravação pode terminar no meio. */
+type Edited = (change: (resources: LearningResource[]) => LearningResource[]) => void;
 
-export function TopicResources({ resources, onStatusSaved }: Props) {
+type Props = {
+  slug: string;
+  resources: LearningResource[];
+  onStatusSaved: StatusSaved;
+  onEdited: Edited;
+  /** Além de sair da lista, o recurso pode levar junto a Activity gerada dele. */
+  onRemoved: (id: number) => void;
+};
+
+export function TopicResources({ slug, resources, onStatusSaved, onEdited, onRemoved }: Props) {
+  const [open, setOpen] = useState<OpenContent>(null);
+  const close = () => setOpen(null);
+
   return (
     <section aria-labelledby="topic-resources" className={styles.section}>
       <h2 id="topic-resources">Recursos</h2>
@@ -29,7 +45,16 @@ export function TopicResources({ resources, onStatusSaved }: Props) {
         <>
           <ul className={styles.resources}>
             {resources.map((resource) => (
-              <ResourceItem key={resource.id} resource={resource} onStatusSaved={onStatusSaved} />
+              <ResourceItem
+                key={resource.id}
+                slug={slug}
+                resource={resource}
+                open={open}
+                onOpen={setOpen}
+                onStatusSaved={onStatusSaved}
+                onEdited={onEdited}
+                onRemoved={onRemoved}
+              />
             ))}
           </ul>
           <p className={styles.muted}>
@@ -37,14 +62,68 @@ export function TopicResources({ resources, onStatusSaved }: Props) {
           </p>
         </>
       )}
+      {open?.kind === "new" ? (
+        <ResourceForm
+          topicSlug={slug}
+          onSaved={(created) => {
+            onEdited((current) => [...current, { ...created, status: "not_started" }]);
+            close();
+          }}
+          onCancel={close}
+        />
+      ) : (
+        <div>
+          <button
+            type="button"
+            className="button"
+            disabled={open !== null}
+            onClick={() => setOpen({ kind: "new" })}
+          >
+            Novo recurso
+          </button>
+        </div>
+      )}
     </section>
   );
 }
 
-type ItemProps = { resource: LearningResource; onStatusSaved: StatusSaved };
+type ItemProps = Omit<Props, "resources"> & {
+  resource: LearningResource;
+  open: OpenContent;
+  onOpen: (open: OpenContent) => void;
+};
 
-function ResourceItem({ resource, onStatusSaved }: ItemProps) {
-  const { type, title, url, priority, notes } = resource;
+function ResourceItem({
+  slug,
+  resource,
+  open,
+  onOpen,
+  onStatusSaved,
+  onEdited,
+  onRemoved,
+}: ItemProps) {
+  const { id, type, title, url, priority, notes } = resource;
+  const mine = open !== null && open.kind !== "new" && open.id === id ? open.kind : null;
+  const close = () => onOpen(null);
+
+  if (mine === "edit") {
+    return (
+      <li>
+        <ResourceForm
+          topicSlug={slug}
+          resource={resource}
+          onSaved={(saved) => {
+            onEdited((current) =>
+              current.map((item) => (item.id === id ? { ...item, ...saved } : item)),
+            );
+            close();
+          }}
+          onCancel={close}
+        />
+      </li>
+    );
+  }
+
   return (
     <li className={styles.resource}>
       {url ? (
@@ -60,6 +139,27 @@ function ResourceItem({ resource, onStatusSaved }: ItemProps) {
       </div>
       {notes && <p className={styles.muted}>{notes}</p>}
       <ResourceStatus resource={resource} onSaved={onStatusSaved} />
+      {mine === "remove" ? (
+        <ContentRemoval
+          remove={() => deleteContent("resources", id)}
+          onRemoved={() => {
+            onRemoved(id);
+            close();
+          }}
+          onCancel={close}
+        >
+          Excluir este recurso? Ele sai do Topic para todos os usuários, com o status que cada um
+          marcou, e não dá para desfazer. A Activity gerada dele também sai, a menos que alguém já a
+          tenha usado: nesse caso ela e o histórico de estudo ficam.
+        </ContentRemoval>
+      ) : (
+        <ContentActions
+          name={`recurso ${title}`}
+          disabled={open !== null}
+          onEdit={() => onOpen({ kind: "edit", id })}
+          onRemove={() => onOpen({ kind: "remove", id })}
+        />
+      )}
     </li>
   );
 }
