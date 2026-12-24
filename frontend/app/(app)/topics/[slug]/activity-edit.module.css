@@ -11,6 +11,10 @@
   font-size: 1rem;
 }
 
+.form a {
+  color: inherit;
+}
+
 .form label {
   display: grid;
   align-content: start;
