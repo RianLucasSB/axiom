@@ -1,11 +1,15 @@
 /* Estilo mínimo de scaffold — design final fora de escopo (AXI-6). */
 :root {
+  /* Controles nativos (checkbox, select, data) seguem o tema do sistema. */
+  color-scheme: light dark;
   --bg: #ffffff;
   --fg: #171717;
   --muted: #666666;
   --error: #b42318;
   --warning: #8a5a00;
   --border: #e5e5e5;
+  --link: #0000ee;
+  --link-visited: #551a8b;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -16,6 +20,8 @@
     --error: #ff7b72;
     --warning: #e3b341;
     --border: #2e2e2e;
+    --link: #8ab4f8;
+    --link-visited: #c58af9;
   }
 }
 
@@ -29,6 +35,15 @@ body {
   color: var(--fg);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   line-height: 1.5;
+}
+
+/* :where() não tem especificidade: qualquer classe com cor própria (.button, menu) vence. */
+:where(a:link) {
+  color: var(--link);
+}
+
+:where(a:visited) {
+  color: var(--link-visited);
 }
 
 .app-header {
