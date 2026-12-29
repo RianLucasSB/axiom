@@ -47,7 +47,6 @@ describe("menu", () => {
     ["/plan", "Plano do dia"],
     ["/week", "Semana"],
     ["/roadmap", "Roadmap"],
-    ["/topics/qualquer-topico", "Topic Detail"],
     ["/session/42", "Study Session"],
     ["/goals", "Goals"],
   ])("em %s, só %s fica destacado", async (pathname, label) => {
@@ -58,6 +57,22 @@ describe("menu", () => {
       .getAllByRole("link")
       .filter((link) => link.getAttribute("aria-current") === "page");
     expect(current.map((link) => link.textContent)).toEqual([label]);
+  });
+
+  it("na página de um Topic, nenhum item fica destacado e nenhum aponta para um Topic", async () => {
+    navigation.pathname = "/topics/qualquer-topico";
+    render(shell);
+    await waitFor(() => expect(contentVisible()).toBe(true));
+    const links = screen.getAllByRole("link");
+    expect(links.filter((link) => link.hasAttribute("aria-current"))).toEqual([]);
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      "/dashboard",
+      "/plan",
+      "/week",
+      "/roadmap",
+      "/session",
+      "/goals",
+    ]);
   });
 });
 
