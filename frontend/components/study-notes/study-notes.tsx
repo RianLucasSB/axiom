@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useStudyNoteDraft } from "./drafts";
 import { StudyNoteCard } from "./study-note-card";
 import { StudyNoteForm } from "./study-note-form";
 import { fetchStudyNotes, type StudyNote, type StudyNoteScope } from "./study-notes-api";
@@ -19,7 +20,13 @@ type Open = { kind: "new" } | { kind: "edit" | "delete"; note: StudyNote } | nul
 export function StudyNotes({ topicSlug, studySessionId }: StudyNoteScope) {
   const [state, setState] = useState<State>({ kind: "loading" });
   const [version, setVersion] = useState(0);
-  const [open, setOpen] = useState<Open>(null);
+  const { read: readDraft } = useStudyNoteDraft({ topicSlug, studySessionId });
+  // Uma nota não salva reabre com a página.
+  const [open, setOpen] = useState<Open>(() => {
+    const draft = readDraft();
+    if (!draft) return null;
+    return draft.note ? { kind: "edit", note: draft.note } : { kind: "new" };
+  });
 
   useEffect(() => {
     const controller = new AbortController();
