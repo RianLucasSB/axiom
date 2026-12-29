@@ -1,5 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { discardDrafts } from "@/components/study-notes";
+import { useStudyNoteDraft } from "@/components/study-notes/drafts";
 import { fetchCurrentUser, logout } from "../auth";
 import { AppShell } from "./app-shell";
 
@@ -177,5 +179,69 @@ describe("sessão", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Sair" }));
     expect((await screen.findByRole("alert")).textContent).toContain("Não foi possível sair");
     expect(navigation.router.replace).not.toHaveBeenCalled();
+  });
+});
+
+describe("sair com nota não salva", () => {
+  function Page() {
+    const draft = useStudyNoteDraft({ topicSlug: "python" });
+    return (
+      <button type="button" onClick={() => draft.write({ type: "summary", content: "texto" })}>
+        escrever
+      </button>
+    );
+  }
+  const page = () => (
+    <AppShell>
+      <Page />
+    </AppShell>
+  );
+  const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+
+  async function askToLeave() {
+    const view = render(page());
+    await screen.findByRole("button", { name: "Sair" });
+    click("escrever");
+    click("Sair");
+    return view;
+  }
+
+  afterEach(() => discardDrafts(user.id));
+
+  it("pergunta antes, e desistir mantém a sessão e o rascunho", async () => {
+    await askToLeave();
+    expect(logout).not.toHaveBeenCalled();
+    const link = screen.getByRole("link", { name: "Ver nota do Topic python" });
+    expect(link.getAttribute("href")).toBe("/topics/python");
+    click("Continuar na conta");
+    click("Sair");
+    expect(screen.getByRole("group", { name: "Confirmar saída" })).toBeTruthy();
+    expect(logout).not.toHaveBeenCalled();
+  });
+
+  it("falha ao sair não descarta o rascunho", async () => {
+    vi.mocked(logout).mockRejectedValue(new Error("HTTP 500"));
+    await askToLeave();
+    click("Descartar e sair");
+    await screen.findByRole("alert");
+    click("Sair");
+    expect(screen.getByRole("group", { name: "Confirmar saída" })).toBeTruthy();
+  });
+
+  it("confirmar descarta e sai", async () => {
+    await askToLeave();
+    click("Descartar e sair");
+    await waitFor(() => expect(navigation.router.replace).toHaveBeenCalledWith("/login"));
+    expect(window.dispatchEvent(new Event("beforeunload", { cancelable: true }))).toBe(true);
+  });
+
+  it("a pergunta aberta não passa para outro usuário", async () => {
+    const { rerender } = await askToLeave();
+    vi.mocked(fetchCurrentUser).mockResolvedValue({ ...user, id: "2", name: "Bia" });
+    navigation.pathname = "/plan";
+    rerender(page());
+    await screen.findByText("Bia");
+    expect(screen.queryByRole("group", { name: "Confirmar saída" })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Ver nota/ })).toBeNull();
   });
 });

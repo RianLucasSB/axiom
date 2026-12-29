@@ -3,6 +3,12 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
+import {
+  DiscardDraftsConfirmation,
+  discardDrafts,
+  pagesWithDraft,
+  StudyNoteDraftsProvider,
+} from "@/components/study-notes";
 import { fetchCurrentUser, logout, type CurrentUser } from "../auth";
 import styles from "./app-shell.module.css";
 
@@ -40,6 +46,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [logoutFailed, setLogoutFailed] = useState(false);
+  /**
+   * Páginas com nota não salva, enquanto se pergunta se é para sair mesmo assim. Com o dono,
+   * porque a sessão pode passar a ser de outra pessoa com a pergunta aberta.
+   */
+  const [unsaved, setUnsaved] = useState<{ userId: string; pages: string[] } | null>(null);
 
   // O proxy só vê se o cookie existe; quem sabe se a sessão vale é o backend.
   // O layout persiste entre navegações, então a checagem se repete a cada rota.
@@ -76,7 +87,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     setAttempt((current) => current + 1);
   }
 
-  async function handleLogout() {
+  async function handleLogout(userId: string) {
+    setUnsaved(null);
     setLogoutFailed(false);
     try {
       await logout();
@@ -84,8 +96,15 @@ export function AppShell({ children }: { children: ReactNode }) {
       setLogoutFailed(true);
       return;
     }
+    discardDrafts(userId);
     setState({ kind: "loading" });
     router.replace("/login");
+  }
+
+  function requestLogout(userId: string) {
+    const pages = pagesWithDraft(userId);
+    if (pages.length > 0) setUnsaved({ userId, pages });
+    else handleLogout(userId);
   }
 
   const gated = state.kind === "authenticated" && isGated(state.user, pathname);
@@ -117,9 +136,21 @@ export function AppShell({ children }: { children: ReactNode }) {
         {state.kind === "authenticated" && (
           <div className={styles.user}>
             <span>{state.user.name}</span>
-            <button type="button" className="button" onClick={handleLogout}>
-              Sair
-            </button>
+            {unsaved?.userId === state.user.id ? (
+              <DiscardDraftsConfirmation
+                pages={unsaved.pages}
+                onDiscard={() => handleLogout(state.user.id)}
+                onCancel={() => setUnsaved(null)}
+              />
+            ) : (
+              <button
+                type="button"
+                className="button"
+                onClick={() => requestLogout(state.user.id)}
+              >
+                Sair
+              </button>
+            )}
             {logoutFailed && (
               <p role="alert" className="form-error">
                 Não foi possível sair. Tente de novo.
@@ -148,7 +179,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           key={state.kind === "authenticated" ? state.user.id : "anonymous"}
           hidden={!visible}
         >
-          {children}
+          <StudyNoteDraftsProvider userId={state.kind === "authenticated" ? state.user.id : null}>
+            {children}
+          </StudyNoteDraftsProvider>
         </div>
       </main>
     </div>
