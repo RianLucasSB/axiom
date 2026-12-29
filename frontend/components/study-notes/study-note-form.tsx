@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState, type SubmitEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import { MarkdownEditor } from "@/components/markdown-editor";
+import { useStudyNoteDraft } from "./drafts";
 import { NOTE_TYPE_LABELS, SAVE_ERROR_MESSAGES } from "./messages";
 import {
   createStudyNote,
@@ -9,6 +10,7 @@ import {
   type StudyNote,
   type StudyNoteScope,
   type StudyNoteType,
+  type StudyNoteValues,
 } from "./study-notes-api";
 import styles from "./study-notes.module.css";
 
@@ -19,38 +21,42 @@ type Props = StudyNoteScope & {
   onCancel: () => void;
 };
 
-/** Cria ou edita uma nota. O texto só sai da tela depois de salvo ou de um descarte confirmado. */
+/**
+ * Cria ou edita uma nota. O texto só se perde depois de salvo ou de um descarte confirmado: a cada
+ * mudança ele vai para o rascunho da página, de onde o formulário volta se o Next o desmontar.
+ */
 export function StudyNoteForm({ topicSlug, studySessionId, note, onSaved, onCancel }: Props) {
-  const [type, setType] = useState<StudyNoteType>(note?.type ?? "summary");
-  const [content, setContent] = useState(note?.content ?? "");
+  const draft = useStudyNoteDraft({ topicSlug, studySessionId });
+  const [restored] = useState(draft.read);
+  const [values, setValues] = useState<StudyNoteValues>({
+    type: restored?.type ?? note?.type ?? "summary",
+    content: restored?.content ?? note?.content ?? "",
+  });
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [discarding, setDiscarding] = useState(false);
 
   const title = note ? "Editar nota" : "Nova nota";
-  const dirty = note ? content !== note.content || type !== note.type : content.trim() !== "";
+  const dirty = isDirty(values, note);
 
-  // Recarregar ou fechar a aba também descartaria o texto.
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
+  function change(next: StudyNoteValues) {
+    setValues(next);
+    draft.write(isDirty(next, note) ? { ...next, note } : null);
+  }
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (content.trim() === "") {
+    if (values.content.trim() === "") {
       setError("Escreva algo antes de salvar.");
       return;
     }
     setPending(true);
     setError(null);
-    const values = { type, content };
     const result = note
       ? await updateStudyNote(note.id, values)
       : await createStudyNote({ topicSlug, studySessionId }, values);
     if (result.kind === "ok") {
+      draft.write(null);
       onSaved(result.note);
       return;
     }
@@ -66,9 +72,10 @@ export function StudyNoteForm({ topicSlug, studySessionId, note, onSaved, onCanc
         <label>
           Tipo
           <select
-            value={type}
-            onChange={(event) => setType(event.target.value as StudyNoteType)}
-            autoFocus
+            value={values.type}
+            onChange={(event) => change({ ...values, type: event.target.value as StudyNoteType })}
+            // Ao voltar para a página, o foco rolaria a tela até a nota.
+            autoFocus={!restored}
           >
             {Object.entries(NOTE_TYPE_LABELS).map(([value, label]) => (
               <option key={value} value={value}>
@@ -81,8 +88,8 @@ export function StudyNoteForm({ topicSlug, studySessionId, note, onSaved, onCanc
           <MarkdownEditor
             label="Conteúdo da nota"
             placeholder="Escreva em markdown"
-            value={content}
-            onChange={setContent}
+            value={values.content}
+            onChange={(content) => change({ ...values, content })}
           />
         </div>
       </fieldset>
@@ -103,7 +110,14 @@ export function StudyNoteForm({ topicSlug, studySessionId, note, onSaved, onCanc
             >
               Continuar editando
             </button>
-            <button type="button" className={`button ${styles.danger}`} onClick={onCancel}>
+            <button
+              type="button"
+              className={`button ${styles.danger}`}
+              onClick={() => {
+                draft.write(null);
+                onCancel();
+              }}
+            >
               Descartar
             </button>
           </div>
@@ -125,4 +139,10 @@ export function StudyNoteForm({ topicSlug, studySessionId, note, onSaved, onCanc
       )}
     </form>
   );
+}
+
+function isDirty(values: StudyNoteValues, note?: StudyNote): boolean {
+  return note
+    ? values.content !== note.content || values.type !== note.type
+    : values.content.trim() !== "";
 }

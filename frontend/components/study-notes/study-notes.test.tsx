@@ -1,7 +1,8 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { discardDrafts, pagesWithDraft, StudyNoteDraftsProvider } from "./drafts";
 import { StudyNotes } from "./study-notes";
-import type { StudyNote } from "./study-notes-api";
+import type { StudyNote, StudyNoteScope } from "./study-notes-api";
 
 const note = (id: string, values: Partial<StudyNote> = {}): StudyNote => ({
   id,
@@ -29,6 +30,8 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  discardDrafts("ana");
+  discardDrafts("bia");
   fetchMock.mockClear();
   vi.unstubAllGlobals();
 });
@@ -188,14 +191,6 @@ describe("o texto não se perde", () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
   });
 
-  it("sair da página com texto não salvo pede confirmação do navegador", async () => {
-    await open("+ Nova nota");
-    const leave = () => window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
-    expect(leave()).toBe(true);
-    write("meu texto");
-    expect(leave()).toBe(false);
-  });
-
   it("nota excluída em outra aba não fecha a edição", async () => {
     notes = [note("a"), note("b")];
     const { rerender } = render(<StudyNotes topicSlug="python" />);
@@ -207,5 +202,95 @@ describe("o texto não se perde", () => {
     rerender(<StudyNotes topicSlug="python" studySessionId="s1" />);
     await screen.findByText("nota c");
     expect(textarea().value).toBe("meu texto");
+  });
+});
+
+describe("rascunho", () => {
+  /** Monta a página do zero, como o Next faz com uma rota que saiu das últimas visitadas. */
+  async function visit(userId: string | null, scope: StudyNoteScope = { topicSlug: "python" }) {
+    cleanup();
+    render(
+      <StudyNoteDraftsProvider userId={userId}>
+        <StudyNotes {...scope} />
+      </StudyNoteDraftsProvider>,
+    );
+    await screen.findByRole("button", { name: "+ Nova nota" }).catch(() => screen.getByRole("form"));
+  }
+  /** Se o navegador deixa a aba fechar sem perguntar. */
+  const canClose = () => window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+
+  it("nota nova volta com tipo e texto, sem puxar o foco", async () => {
+    await visit("ana");
+    click("+ Nova nota");
+    fireEvent.change(screen.getByLabelText("Tipo"), { target: { value: "question" } });
+    write("meu texto");
+    await visit("ana");
+    expect(screen.getByRole("form", { name: "Nova nota" })).toBeTruthy();
+    expect(textarea().value).toBe("meu texto");
+    expect(screen.getByLabelText<HTMLSelectElement>("Tipo").value).toBe("question");
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("nota em edição volta na edição da mesma nota", async () => {
+    notes = [note("a"), note("b")];
+    await visit("ana");
+    fireEvent.click(screen.getAllByRole("button", { name: /^Editar/ })[1]);
+    write("mudei");
+    await visit("ana");
+    expect(screen.getByRole("form", { name: "Editar nota" })).toBeTruthy();
+    expect(textarea().value).toBe("mudei");
+    respond = () => json(note("b", { content: "mudei" }));
+    click("Salvar nota");
+    await waitFor(() => expect(screen.queryByRole("form")).toBeNull());
+    expect(writes()[0][0]).toBe("/api/notes/b");
+    expect(pagesWithDraft("ana")).toEqual([]);
+  });
+
+  it("Topic e sessão têm rascunhos separados", async () => {
+    await visit("ana", { topicSlug: "python", studySessionId: "s1" });
+    click("+ Nova nota");
+    write("da sessão");
+    await visit("ana");
+    expect(screen.queryByRole("form")).toBeNull();
+    expect(pagesWithDraft("ana")).toEqual(["/session/s1"]);
+  });
+
+  it("nunca aparece para outro usuário nem sem usuário confirmado", async () => {
+    await visit("ana");
+    click("+ Nova nota");
+    write("segredo da Ana");
+    for (const other of ["bia", null]) {
+      await visit(other);
+      expect(screen.queryByRole("form")).toBeNull();
+      expect(document.body.innerHTML).not.toContain("segredo");
+    }
+    await visit("ana");
+    expect(textarea().value).toBe("segredo da Ana");
+  });
+
+  it.each([
+    ["descartar", () => (click("Cancelar"), click("Descartar"))],
+    ["apagar o texto", () => write("")],
+  ])("%s apaga o rascunho", async (_, discard) => {
+    await visit("ana");
+    click("+ Nova nota");
+    write("meu texto");
+    discard();
+    await visit("ana");
+    expect(screen.queryByRole("form")).toBeNull();
+    expect(canClose()).toBe(true);
+  });
+
+  it("fechar a aba pede confirmação enquanto houver rascunho, mesmo em outra página", async () => {
+    await visit("ana");
+    click("+ Nova nota");
+    expect(canClose()).toBe(true);
+    write("meu texto");
+    expect(canClose()).toBe(false);
+    cleanup();
+    expect(canClose()).toBe(false);
+    // O rascunho da Ana não interrompe a Bia.
+    await visit("bia");
+    expect(canClose()).toBe(true);
   });
 });
